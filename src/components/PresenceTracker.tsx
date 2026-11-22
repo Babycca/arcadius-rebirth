@@ -19,10 +19,20 @@ export default function PresenceTracker() {
     if (status !== "authenticated") return;
     let lastActivity = Date.now();
     let lastPing = 0;
+    let reloadBaseline: string | null = null;
 
     function ping() {
       lastPing = Date.now();
-      fetch("/api/presence/ping", { method: "POST" }).catch(() => {});
+      fetch("/api/presence/ping", { method: "POST" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((d: { reload?: string } | null) => {
+          if (typeof d?.reload !== "string") return;
+          // 1er ping = point de départ ; ensuite, si un admin a demandé une
+          // actualisation, le marqueur change et on recharge la page.
+          if (reloadBaseline === null) reloadBaseline = d.reload;
+          else if (d.reload !== reloadBaseline) window.location.reload();
+        })
+        .catch(() => {});
     }
     function isActive() {
       return document.visibilityState === "visible" && Date.now() - lastActivity < IDLE_AFTER_MS;

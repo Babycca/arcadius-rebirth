@@ -14,7 +14,7 @@ import { useToast } from "@/components/ToastProvider";
 import Tooltip from "@/components/Tooltip";
 import HouseNumberGapsAlert from "@/components/HouseNumberGapsAlert";
 import ClientSuggestionsToggle from "@/components/ClientSuggestionsToggle";
-import { Plus, KeyRound, Trash2, ChevronUp, ChevronDown, UserX, UserCheck, Archive, ScrollText, CalendarOff, ShieldAlert, Search } from "lucide-react";
+import { Plus, KeyRound, Trash2, ChevronUp, ChevronDown, UserX, UserCheck, Archive, ScrollText, CalendarOff, ShieldAlert, Search, RefreshCw } from "lucide-react";
 import Link from "next/link";
 
 type Agent = {
@@ -228,6 +228,18 @@ export default function AdministrationPage() {
       const body = await res.json().catch(() => null);
       await alertDialog(body?.error ?? "Impossible de supprimer ce compte.");
     }
+  }
+
+  // Demande à la page de la personne (ou de tout le monde) de se recharger
+  // au prochain signal de présence (dès qu'elle est active sur le site).
+  async function forceReload(target: string, name: string) {
+    const res = await fetch(`/api/app-settings/force-reload:${target}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ value: new Date().toISOString() }),
+    });
+    if (res.ok) toast(`Actualisation demandée pour ${name}.`);
+    else toast("Impossible de demander l'actualisation.", "error");
   }
 
   async function resetPassword(id: string) {
@@ -516,7 +528,18 @@ export default function AdministrationPage() {
               <th className="px-4 py-3 font-normal">Téléphone</th>
               <th className="px-4 py-3 font-normal">Grade</th>
               <th className="px-4 py-3 font-normal">Rôle</th>
-              <th className="px-4 py-3 font-normal"></th>
+              <th className="px-4 py-3 font-normal text-right">
+                {isAdmin && (
+                  <Tooltip label="Actualiser le site de tout le monde">
+                    <button
+                      onClick={() => forceReload("all", "tout le monde")}
+                      className="text-[rgb(var(--muted))] hover:text-[rgb(var(--brand-400))] p-1.5"
+                    >
+                      <RefreshCw size={14} />
+                    </button>
+                  </Tooltip>
+                )}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -598,6 +621,16 @@ export default function AdministrationPage() {
                 </td>
                 <td className="px-4 py-2.5 text-right">
                   <div className="flex items-center justify-end gap-1">
+                    {isAdmin && (
+                      <Tooltip label="Actualiser son site à distance">
+                        <button
+                          onClick={() => forceReload(a.id, `${a.firstName} ${a.lastName}`)}
+                          className="text-[rgb(var(--muted))] hover:text-[rgb(var(--brand-400))] p-1.5"
+                        >
+                          <RefreshCw size={14} />
+                        </button>
+                      </Tooltip>
+                    )}
                     {has("agentsMotDePasse") && (
                       <Tooltip label="Régénérer un mot de passe">
                         <button
