@@ -307,7 +307,8 @@ export default function ComptabiliteArchiveDetailPage({ params }: { params: Prom
   // elles sont déjà retirées du coffre (donc de la variation). On ne les
   // déduit alors pas une deuxième fois, elles restent affichées pour info.
   const deductedExpenses = hasVariation ? 0 : totalExpenses;
-  const netProfit = totalProfit - totalSalaries - deductedExpenses - lotEmployeAmount;
+  const deductedLot = hasVariation ? 0 : lotEmployeAmount;
+  const netProfit = totalProfit - totalSalaries - deductedExpenses - deductedLot;
   const taxes = netProfit * 0.3;
 
   const exportRows: (string | number | null)[][] = [
@@ -447,7 +448,14 @@ export default function ComptabiliteArchiveDetailPage({ params }: { params: Prom
           </p>
         </div>
         <div className="glass-strong rounded-xl px-4 py-2.5">
-          <p className="text-xs text-[rgb(var(--muted))]">Lot employé</p>
+          <p className="text-xs text-[rgb(var(--muted))] flex items-center gap-1.5">
+            Lot employé
+            {hasVariation && (
+              <Tooltip label="Déjà pris dans le coffre">
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_6px_rgba(255,255,255,0.9)] animate-pulse" />
+              </Tooltip>
+            )}
+          </p>
           <p className="text-lg font-semibold">{data?.lotEmploye ? `$${lotEmployeAmount.toLocaleString("fr-FR")}` : "—"}</p>
         </div>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { PageShell, PageHeader } from "@/components/PageShell";
 import { Archive, Pencil, Check, X, Users, Receipt, TrendingUp, Wallet, ReceiptText, PiggyBank, Percent } from "lucide-react";
@@ -20,7 +20,7 @@ function ManualWeekCard({
   onSaved,
 }: {
   settingKey: string;
-  label: string;
+  label: ReactNode;
   isAdmin: boolean;
   onSaved?: (value: string) => void;
 }) {
@@ -53,7 +53,7 @@ function ManualWeekCard({
   return (
     <div className="card-hover glass-strong rounded-xl px-4 py-2.5 border border-transparent">
       <p className="text-xs text-[rgb(var(--muted))] flex items-center justify-between gap-3">
-        {label}
+        <span className="flex items-center gap-1.5">{label}</span>
         {isAdmin && !editing && (
           <button
             onClick={() => {
@@ -258,7 +258,9 @@ export default function ComptabilitePage() {
   // elles sont déjà retirées du coffre (donc de la variation). On ne les
   // déduit alors pas une deuxième fois, elles restent affichées pour info.
   const deductedExpenses = hasVariation ? 0 : totalExpenses;
-  const netProfit = totalProfit - totalSalaries - deductedExpenses - lotEmployeAmount;
+  // Le lot employé sort aussi du coffre : même règle que les dépenses.
+  const deductedLot = hasVariation ? 0 : lotEmployeAmount;
+  const netProfit = totalProfit - totalSalaries - deductedExpenses - deductedLot;
   const taxes = netProfit * 0.3;
 
   return (
@@ -384,7 +386,16 @@ export default function ComptabilitePage() {
         </div>
         <ManualWeekCard
           settingKey="comptabilite-lot-employe"
-          label="Lot employé"
+          label={
+            <>
+              Lot employé
+              {hasVariation && (
+                <Tooltip label="Déjà pris dans le coffre">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_6px_rgba(255,255,255,0.9)] animate-pulse" />
+            </Tooltip>
+              )}
+            </>
+          }
           isAdmin={isAdmin}
           onSaved={(v) => setLotEmployeAmount(parseMoneyAmount(v))}
         />
