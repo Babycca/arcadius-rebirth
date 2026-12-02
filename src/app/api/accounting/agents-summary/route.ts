@@ -80,6 +80,10 @@ export async function GET(req: NextRequest) {
       }
     }
   }
+  // Garages à 100 % pour l'agence depuis le 02/12/2026 ; les archives faites
+  // avant gardent l'ancien calcul (10 %).
+  const GARAGE_FULL_SINCE = new Date("2026-12-02T11:45:00Z");
+  const garageProfitRate = archiveRecord && archiveRecord.createdAt < GARAGE_FULL_SINCE ? 0.1 : 1;
   const bonusByAgentId = Object.fromEntries(bonuses.map((b) => [b.agentId, { enabled: b.enabled, amount: b.amount }]));
 
   const summaryAll = await Promise.all(
@@ -92,7 +96,7 @@ export async function GET(req: NextRequest) {
       const grade = snap ? snap.grade : agent.grade;
       const rule = snap ? { commissionRate: snap.commissionRate, bonusAmount: snap.bonusAmount } : rulesByGrade[agent.grade] ?? null;
       const bonusOverride = snap ? snap.bonus : bonusByAgentId[agent.id] ?? null;
-      const payroll = computeAgentPayroll(sales, rule, bonusOverride, garageSales);
+      const payroll = computeAgentPayroll(sales, rule, bonusOverride, garageSales, garageProfitRate);
       return {
         id: agent.id,
         name: `${agent.firstName} ${agent.lastName}`,

@@ -113,7 +113,7 @@ export default function ComptabilitePage() {
   const [lotEmployeAmount, setLotEmployeAmount] = useState(0);
   const [semaineARaw, setSemaineARaw] = useState("");
   const [semaineBRaw, setSemaineBRaw] = useState("");
-  // Bénéf factures (10%) au moment où la Semaine B a été saisie : ce sont les
+  // Bénéf factures au moment où la Semaine B a été saisie : ce sont les
   // seules factures déjà présentes dans le coffre. Les factures ajoutées
   // après comptent en plus, sans faire baisser les relocations.
   const [bFacturesRaw, setBFacturesRaw] = useState("");
@@ -291,7 +291,7 @@ export default function ComptabilitePage() {
           </div>
           <div className="card-hover glass-strong rounded-xl px-4 py-2.5 border border-transparent">
             <p className="text-xs text-[rgb(var(--muted))] flex items-center gap-1.5">
-              <Receipt size={12} /> Bénéf factures (10%)
+              <Receipt size={12} /> Bénéf factures
             </p>
             <p className="text-lg font-semibold">${invoiceProfit.toLocaleString("fr-FR")}</p>
           </div>
