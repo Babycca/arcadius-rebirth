@@ -105,7 +105,8 @@ function Garland({ theme, colors, word }: { theme: SeasonTheme; colors: string[]
 function Particles({ theme, frozen }: { theme: SeasonTheme; frozen: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Pas de test "réduire les animations" de Windows/Mac : chaque agent a son
+    // propre bouton « Figées » dans son profil.
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;

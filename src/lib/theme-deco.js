@@ -496,7 +496,7 @@ function reindeerCss() {
 @keyframes tdeco-kick{0%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(-20px,-12px) scale(1.4)}}
 .tdeco-nose{animation:tdeco-nose 1.4s ease-in-out infinite}
 @keyframes tdeco-nose{0%,100%{filter:drop-shadow(0 0 2px #ff3b4d)}50%{filter:drop-shadow(0 0 6px #ff3b4d)}}
-@media (prefers-reduced-motion: reduce){.tdeco-reindeer{display:none}}`;
+`;
 }
 
 
@@ -527,7 +527,7 @@ function reaperCss() {
 @keyframes tdeco-scy{0%,14.5%{transform:rotate(0)}16%{transform:rotate(-28deg)}17%{transform:rotate(-24deg)}18.5%{transform:rotate(14deg)}19.5%,100%{transform:rotate(0)}}
 .tdeco-reyes{animation:tdeco-eyes 70s ease-in-out infinite}
 @keyframes tdeco-eyes{0%,12%{opacity:.35}13.5%,22%{opacity:1;filter:drop-shadow(0 0 6px #ff4a10)}24%,100%{opacity:.35}}
-@media (prefers-reduced-motion: reduce){.tdeco-reaper{display:none}}`;
+`;
 }
 
 
@@ -579,7 +579,7 @@ function summerCss() {
 @keyframes tdeco-crab{0%,100%{transform:translateX(0)}20%{transform:translateX(-26px)}30%{transform:translateX(-26px)}55%{transform:translateX(14px)}70%{transform:translateX(14px)}}
 .tdeco-foam{animation:tdeco-foam 5s ease-in-out infinite}
 @keyframes tdeco-foam{0%,100%{transform:translate(0,0);opacity:.9}50%{transform:translate(-10px,4px);opacity:.45}}
-@media (prefers-reduced-motion: reduce){.tdeco-ray,.tdeco-wv,.tdeco-surf,.tdeco-surfbob,.tdeco-halo,.tdeco-shine,.tdeco-sea .tdeco-bob,.tdeco-boat,.tdeco-boat svg,.tdeco-gulls,.tdeco-gull,.tdeco-palm,.tdeco-crab,.tdeco-foam{animation:none}.tdeco-surf,.tdeco-gulls{display:none}}`;
+`;
 }
 
 function waveTile(top, bottom, crest, amp, h, foam) {
@@ -1054,7 +1054,7 @@ const EXTRA_CSS = `.tdeco-fw{position:absolute;width:0;height:0}
 @keyframes tdeco-pop{0%,23.9%{transform:translate(0,0) scale(.2) rotate(0);opacity:0}24.3%{opacity:1;transform:translate(0,0) scale(.6)}31%{transform:translate(var(--x),var(--y)) scale(1.1) rotate(var(--r));opacity:1}37%{transform:translate(calc(var(--x) * 1.1),calc(var(--y) + 40px)) scale(.9) rotate(var(--r));opacity:0}100%{opacity:0}}
 .tdeco-hit{transform-box:fill-box;transform-origin:center;animation:tdeco-hit 32s ease-out infinite}
 @keyframes tdeco-hit{0%,23.9%{transform:scale(1)}25%{transform:scale(1.25)}28%{transform:scale(.95)}31%,100%{transform:scale(1)}}
-@media (prefers-reduced-motion: reduce){.tdeco-fw,.tdeco-pdf,.tdeco-rise,.tdeco-letter,.tdeco-cupidzone{display:none}.tdeco-twk,.tdeco-beat,.tdeco-flame,.tdeco-cork{animation:none}}
+
 `;
 
 const EXTRA = {
@@ -1367,7 +1367,6 @@ function extraBurst(cfg, parent, x, y, w, position, count) {
 
 // Minuit du Nouvel An : grand feu d'artifice + pluie de confettis sur tout l'écran.
 export function grandFinale(parent, position = "fixed") {
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const box = document.createElement("div");
   box.className = "tdeco-finale";
   box.style.position = position;
@@ -1417,7 +1416,7 @@ export const THEME_BASE_CSS = reindeerCss() + reaperCss() + summerCss() + EXTRA_
 @keyframes tdeco-flag{0%{transform:rotate(-5deg) skewX(3deg)}100%{transform:rotate(5deg) skewX(-3deg)}}
 .tdeco-cornin{transform-origin:0 0;animation:tdeco-cornin 7s ease-in-out infinite alternate}
 @keyframes tdeco-cornin{0%{transform:rotate(-1.6deg) scale(.98);opacity:.85}50%{opacity:1}100%{transform:rotate(1.8deg) scale(1.04);opacity:.9}}
-@media (prefers-reduced-motion: reduce){.tdeco-bulb,.tdeco-orn,.tdeco-bunnyrun,.tdeco-hop,.tdeco-arm,.tdeco-glow,.tdeco-fog,.tdeco-cornin,.tdeco-flag{animation:none}.tdeco-bunnyrun{display:none}}
+
 `;
 
 // ---------- Particules (neige / pétales / feuilles et chauves-souris) ----------
@@ -1588,7 +1587,6 @@ export function drawParticle(ctx, p, alpha) {
 
 // ---------- Petite gerbe au survol ----------
 export function burst(theme, parent, x, y, w, position, count) {
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (EXTRA[theme]) return extraBurst(EXTRA[theme].burst, parent, x, y, w, position, count);
   if (theme === "halloween") {
     // Une araignée descend au bout de son fil, gigote un peu, puis remonte.
