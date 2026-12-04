@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 import { THEME_KEY, THEME_MODE_KEY, THEME_EVENT, parseMode, parseTheme, type SeasonMode, type SeasonTheme } from "@/lib/theme-settings";
 
+// Dans l'ordre de l'année, l'anniversaire (sans date fixe) à la fin.
 const THEMES: { v: SeasonTheme; label: string }[] = [
-  { v: "noel", label: "Noël" },
-  { v: "paques", label: "Pâques" },
-  { v: "halloween", label: "Halloween" },
-  { v: "ete", label: "Été" },
   { v: "nouvelan", label: "Nouvel An" },
   { v: "valentin", label: "Saint-Valentin" },
+  { v: "paques", label: "Pâques" },
+  { v: "ete", label: "Été" },
   { v: "juillet", label: "14 juillet" },
+  { v: "halloween", label: "Halloween" },
+  { v: "noel", label: "Noël" },
   { v: "anniv", label: "Anniversaire" },
 ];
 const MODES: { v: SeasonMode; label: string }[] = [
