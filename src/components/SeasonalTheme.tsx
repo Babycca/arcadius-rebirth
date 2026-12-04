@@ -36,11 +36,19 @@ const MENU_LINK = '[class*="w-72"][class*="glass"] a.rounded-xl';
 
 // Petits boutons/cartes (moins de 80 px de haut, ex. raccourcis du tableau de
 // bord) : le haut décoré est réduit de moitié pour ne pas passer sur le texte.
-const MINI = "html.tdeco .card-hover.tdeco-mini::before";
+// Par défaut une carte est considérée petite (rien de gros ne s'affiche le temps
+// de mesurer) ; les grandes reçoivent "tdeco-big" dès la première image.
+const MINI = "html.tdeco .card-hover:not(.tdeco-big)::before";
+const MINI_HOVER = "html.tdeco .card-hover:not(.tdeco-big)::after";
+const OLD_THEMES: SeasonTheme[] = ["noel", "paques", "halloween"];
 function miniCapsCss(theme: SeasonTheme) {
   if (theme === "ete") return "";
-  if (theme === "halloween") return `${MINI}{height:30px!important;background-size:30px 30px!important}`;
-  return `${MINI}{height:16px!important;background-size:280px 20px!important}`;
+  // Décor du survol (coins fleuris, givre, toiles…) réduit aussi sur les petites cartes.
+  const hover = OLD_THEMES.includes(theme)
+    ? `${MINI_HOVER}{background-size:30px 30px,30px 30px,100% 100%!important}`
+    : `${MINI_HOVER}{background-size:30px 30px,100% 100%,100% 100%!important}`;
+  if (theme === "halloween") return `${MINI}{height:30px!important;background-size:30px 30px!important}${hover}`;
+  return `${MINI}{height:16px!important;background-size:280px 20px!important}${hover}`;
 }
 
 function themeCss(theme: SeasonTheme) {
@@ -156,25 +164,26 @@ export default function SeasonalTheme() {
   // décoré plus fin. Revérifié quand la page change ou que la fenêtre bouge.
   useEffect(() => {
     if (!active) return;
-    let t: ReturnType<typeof setTimeout> | undefined;
+    let raf = 0;
     const tag = () => {
+      raf = 0;
       document.querySelectorAll<HTMLElement>(".card-hover").forEach((el) => {
-        el.classList.toggle("tdeco-mini", el.offsetHeight > 0 && el.offsetHeight < 80);
+        el.classList.toggle("tdeco-big", el.offsetHeight >= 80);
       });
     };
+    // Revérifie à l'image suivante (quasi instantané), une seule fois par image.
     const later = () => {
-      clearTimeout(t);
-      t = setTimeout(tag, 250);
+      if (!raf) raf = requestAnimationFrame(tag);
     };
     tag();
     const mo = new MutationObserver(later);
     mo.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", later);
     return () => {
-      clearTimeout(t);
+      cancelAnimationFrame(raf);
       mo.disconnect();
       window.removeEventListener("resize", later);
-      document.querySelectorAll(".tdeco-mini").forEach((el) => el.classList.remove("tdeco-mini"));
+      document.querySelectorAll(".tdeco-big").forEach((el) => el.classList.remove("tdeco-big"));
     };
   }, [active]);
 

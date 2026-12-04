@@ -234,7 +234,6 @@ export default function ProfilPage() {
           </div>
         </div>
 
-        <ThemeColorsPreference />
 
         <div className="card-hover glass-strong rounded-xl p-6 border border-transparent">
           <h2 className="text-sm font-medium mb-5">Mes performances — semaine en cours</h2>
@@ -279,6 +278,11 @@ export default function ProfilPage() {
               ${p.salary.toLocaleString("fr-FR")}
             </p>
           </div>
+        </div>
+
+        {/* Réglages du thème saisonnier : sur toute la largeur, sous les deux cartes. */}
+        <div className="lg:col-span-2">
+          <ThemeColorsPreference />
         </div>
       </div>
 

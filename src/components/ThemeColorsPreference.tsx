@@ -27,7 +27,7 @@ export default function ThemeColorsPreference() {
     `px-3 py-1.5 transition-colors ${
       on ? "bg-[rgb(var(--brand-500)/0.18)] text-[rgb(var(--brand-400))]" : "text-[rgb(var(--muted))] hover:text-[rgb(var(--foreground))]"
     }`;
-  const group = `flex flex-wrap rounded-lg border border-white/10 overflow-hidden text-xs ${saving ? "opacity-60" : ""}`;
+  const group = `flex flex-wrap w-fit rounded-lg border border-white/10 overflow-hidden text-xs ${saving ? "opacity-60" : ""}`;
   const INT: { v: SeasonIntensity; label: string }[] = [
     { v: "complet", label: "Complet" },
     { v: "leger", label: "Léger" },
@@ -35,7 +35,7 @@ export default function ThemeColorsPreference() {
   ];
 
   return (
-    <div className="card-hover glass-strong rounded-xl p-5 border border-transparent flex flex-col gap-4">
+    <div className="card-hover glass-strong rounded-xl p-6 border border-transparent flex flex-col gap-4">
       <div>
         <p className="text-sm font-medium">Décorations — thème {THEME_LABELS[theme]}</p>
         <p className="text-xs text-[rgb(var(--muted))] mt-0.5">
@@ -43,42 +43,44 @@ export default function ThemeColorsPreference() {
           tombe. « Figer » arrête toutes les animations.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-3 text-xs">
-        <span className="text-[rgb(var(--muted))] w-20">Affichage</span>
-        <div className={group}>
-          {INT.map((o) => (
-            <button key={o.v} onClick={() => save({ intensity: o.v })} className={pill(intensity === o.v)}>
-              {o.label}
-            </button>
-          ))}
+      <div className="flex flex-wrap gap-x-8 gap-y-4 text-xs">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[rgb(var(--muted))]">Affichage</span>
+          <div className={group}>
+            {INT.map((o) => (
+              <button key={o.v} onClick={() => save({ intensity: o.v })} className={pill(intensity === o.v)}>
+                {o.label}
+              </button>
+            ))}
+          </div>
         </div>
+        {intensity !== "masque" && (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[rgb(var(--muted))]">Couleurs</span>
+              <div className={group}>
+                <button onClick={() => save({ value: "classique" })} className={pill(!site)}>
+                  Classiques
+                </button>
+                <button onClick={() => save({ value: "site" })} className={pill(site)}>
+                  Couleurs du site
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[rgb(var(--muted))]">Animations</span>
+              <div className={group}>
+                <button onClick={() => save({ frozen: false })} className={pill(!frozen)}>
+                  Animées
+                </button>
+                <button onClick={() => save({ frozen: true })} className={pill(frozen)}>
+                  Figées
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
-      {intensity !== "masque" && (
-        <>
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="text-[rgb(var(--muted))] w-20">Couleurs</span>
-            <div className={group}>
-              <button onClick={() => save({ value: "classique" })} className={pill(!site)}>
-                Classiques
-              </button>
-              <button onClick={() => save({ value: "site" })} className={pill(site)}>
-                Couleurs du site
-              </button>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="text-[rgb(var(--muted))] w-20">Animations</span>
-            <div className={group}>
-              <button onClick={() => save({ frozen: false })} className={pill(!frozen)}>
-                Animées
-              </button>
-              <button onClick={() => save({ frozen: true })} className={pill(frozen)}>
-                Figées
-              </button>
-            </div>
-          </div>
-        </>
-      )}
     </div>
   );
 }
