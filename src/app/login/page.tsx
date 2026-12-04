@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Lock, User } from "lucide-react";
+import ThemeHat from "@/components/ThemeHat";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -52,7 +53,7 @@ export default function LoginPage() {
           style={{ background: "rgb(var(--brand-glow))" }}
         />
 
-        <div className="glass-strong rounded-[28px] p-9 border border-white/[0.08] shadow-2xl">
+        <div className="tdeco-login relative glass-strong rounded-[28px] p-9 border border-white/[0.08] shadow-2xl">
           <div className="flex flex-col items-center mb-9">
             <div className="relative mb-4">
               <div
@@ -65,6 +66,7 @@ export default function LoginPage() {
                 alt="Arcadius"
                 className="relative w-20 h-20 rounded-2xl shrink-0"
               />
+              <ThemeHat />
             </div>
             <h1 className="font-heading text-3xl brand-gradient-text">Arcadius</h1>
             <p className="text-sm text-[rgb(var(--muted))] mt-1.5">Connexion agent</p>

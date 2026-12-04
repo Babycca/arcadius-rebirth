@@ -14,6 +14,7 @@ import { useToast } from "@/components/ToastProvider";
 import Tooltip from "@/components/Tooltip";
 import HouseNumberGapsAlert from "@/components/HouseNumberGapsAlert";
 import ClientSuggestionsToggle from "@/components/ClientSuggestionsToggle";
+import SeasonalThemeToggle from "@/components/SeasonalThemeToggle";
 import { Plus, KeyRound, Trash2, ChevronUp, ChevronDown, UserX, UserCheck, Archive, ScrollText, CalendarOff, ShieldAlert, Search, RefreshCw } from "lucide-react";
 import Link from "next/link";
 
@@ -517,6 +518,7 @@ export default function AdministrationPage() {
       )}
 
       {isAdmin && <ClientSuggestionsToggle />}
+      {isAdmin && <SeasonalThemeToggle />}
 
       <div className="card-hover glass-strong rounded-xl overflow-hidden mt-6 border border-transparent">
         <table className="w-full text-sm">

@@ -20,6 +20,7 @@ import ChangePasswordModal from "./ChangePasswordModal";
 import { useCanEdit } from "@/lib/use-can-edit";
 import { usePermissions } from "@/lib/use-permissions";
 import { NAV_ITEMS as NAV } from "@/lib/nav-items";
+import ThemeHat from "@/components/ThemeHat";
 import Tooltip from "@/components/Tooltip";
 
 type PageVisibilityRow = { href: string; hiddenForAll: boolean; hiddenForAgentIds: string; order: number };
@@ -274,13 +275,16 @@ export function Sidebar() {
           <X size={18} />
         </button>
         <div className="px-2 pb-4 mb-2 border-b border-white/[0.08] flex flex-col items-center text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/logo.png"
-            alt="Arcadius"
-            className="w-20 h-20 mb-2 rounded-2xl shrink-0"
-            style={{ filter: "var(--logo-filter, none)" }}
-          />
+          <span className="tdeco-logo relative inline-block mb-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/logo.png"
+              alt="Arcadius"
+              className="w-20 h-20 rounded-2xl shrink-0"
+              style={{ filter: "var(--logo-filter, none)" }}
+            />
+            <ThemeHat />
+          </span>
           <span className="font-heading text-2xl brand-gradient-text">Arcadius</span>
           <p className="text-xs text-[rgb(var(--muted))] mt-0.5">Agence immobilière</p>
           <div className="flex flex-col items-center mt-2">

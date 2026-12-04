@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { PageShell } from "@/components/PageShell";
 import PersonalizeThemeModal from "@/components/PersonalizeThemeModal";
 import ChangePasswordModal from "@/components/ChangePasswordModal";
+import ThemeColorsPreference from "@/components/ThemeColorsPreference";
 import {
   Palette,
   KeyRound,
@@ -228,6 +229,8 @@ export default function ProfilPage() {
             </button>
           </div>
         </div>
+
+        <ThemeColorsPreference />
 
         <div className="card-hover glass-strong rounded-xl p-6 border border-transparent">
           <h2 className="text-sm font-medium mb-5">Mes performances — semaine en cours</h2>
