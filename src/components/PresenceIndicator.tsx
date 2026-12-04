@@ -48,7 +48,7 @@ export default function PresenceIndicator() {
   return (
     <div
       ref={wrapRef}
-      className="relative"
+      className="tdeco-front relative"
       onMouseEnter={canHover ? openPanel : undefined}
       onMouseLeave={canHover ? () => setOpen(false) : undefined}
     >

@@ -767,6 +767,65 @@ ${EGG(170, 222, "#fde68a", 20, 0.9)}${EGG(30, 228, "#a7f3d0", -25, 0.85)}${EGG(1
 }
 
 // ---------- CSS commun (animations) ----------
+// ---------- Cadres de photo de profil (un par thème) ----------
+// SVG posé par-dessus l'avatar rond : le cercle de la photo va de 0 à 100,
+// le cadre déborde un peu tout autour (de -20 à 120).
+export function frameHtml(theme) {
+  const ringAt = (r, c, w, extra = "") => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" ${extra}/>`;
+  const onCircle = (deg, r = 52) => [50 + Math.cos((deg * Math.PI) / 180) * r, 50 + Math.sin((deg * Math.PI) / 180) * r];
+  let g = "";
+  if (theme === "noel") {
+    g += ringAt(52, "#eef4ff", 4) + ringAt(55, "#c8102e", 1.6, 'stroke-dasharray="6 5"');
+    g += `<path d="M16 12 Q50 -16 84 12 Q79 15 74 10 Q69 16 62 9 Q56 14 50 7 Q44 14 38 9 Q31 16 26 10 Q21 15 16 12Z" fill="#f6f9ff"/>`;
+    g += `<g transform="translate(84,86) rotate(-20)"><path d="M0 0 C-8 -6 -18 -4 -24 4 C-18 4 -16 8 -12 8 C-14 12 -8 14 -4 10 C-2 14 2 12 0 0Z" fill="#1f7a45"/><path d="M0 0 C6 -8 18 -10 24 -2 C18 -2 18 4 14 4 C16 8 10 10 6 6 C4 10 0 8 0 0Z" fill="#26904f"/><circle cx="-2" cy="-4" r="4" fill="#d8344a"/><circle cx="5" cy="-2" r="4" fill="#e23b52"/><circle cx="1" cy="3" r="4" fill="#c22a40"/><circle cx="-1" cy="-5" r="1.2" fill="#fff" opacity=".7"/></g>`;
+    for (const [x, y, s] of [[2, 40, 3], [104, 30, 2.5], [96, 6, 2], [-4, 70, 2]]) g += `<g stroke="#fff" stroke-width="1" class="tdeco-twk"><path d="M${x - s} ${y}H${x + s}M${x} ${y - s}V${y + s}M${x - s * 0.7} ${y - s * 0.7}L${x + s * 0.7} ${y + s * 0.7}M${x - s * 0.7} ${y + s * 0.7}L${x + s * 0.7} ${y - s * 0.7}"/></g>`;
+  } else if (theme === "paques") {
+    g += ringAt(52, "#fde68a", 3);
+    const cols = ["#f9a8d4", "#c4b5fd", "#ffffff", "#a7f3d0", "#fde68a"];
+    for (let k = 0; k < 9; k++) {
+      const [x, y] = onCircle(200 + k * 17.5, 53);
+      if (k % 2 === 0) g += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6" ry="3" fill="#7ad06f" transform="rotate(${200 + k * 17.5 + 60} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+      g += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">${[0, 72, 144, 216, 288].map((a) => `<circle cx="${(Math.cos((a * Math.PI) / 180) * 4).toFixed(1)}" cy="${(Math.sin((a * Math.PI) / 180) * 4).toFixed(1)}" r="3.4" fill="${cols[k % 5]}"/>`).join("")}<circle r="2.4" fill="#fbbf24"/></g>`;
+    }
+    g += `<g transform="translate(88,88) rotate(15)"><ellipse rx="9" ry="12" fill="#c4b5fd"/><path d="M-9 -1 l3 -3 l3 3 l3 -3 l3 3 l3 -3 l3 3" stroke="#fff" stroke-width="1.6" fill="none"/><circle cx="-3" cy="5" r="1.4" fill="#fff"/><circle cx="3" cy="5" r="1.4" fill="#fff"/></g>`;
+  } else if (theme === "halloween") {
+    g += ringAt(53, "#3d2459", 5) + ringAt(53, "#ff8a1f", 1.8);
+    let web = "";
+    for (let k = 0; k <= 4; k++) { const a = 180 + k * 22.5; web += `M0 0 L${(Math.cos((a * Math.PI) / 180) * 34).toFixed(1)} ${(Math.sin((a * Math.PI) / 180) * 34).toFixed(1)} `; }
+    for (const rr of [10, 20, 30]) web += `M${-rr} 0 Q${(-rr * 0.8).toFixed(1)} ${(-rr * 0.45).toFixed(1)} ${(-rr * 0.71).toFixed(1)} ${(-rr * 0.71).toFixed(1)} Q${(-rr * 0.45).toFixed(1)} ${(-rr * 0.8).toFixed(1)} 0 ${-rr} `;
+    g += `<path d="${web}" transform="translate(16,16) scale(-1,-1) rotate(180)" stroke="#d8d2e6" stroke-opacity=".75" stroke-width=".9" fill="none"/>`;
+    g += `<g transform="translate(88,90)"><ellipse rx="13" ry="10" fill="#ff8a1f"/><path d="M-6 -10 Q-10 0 -6 10 M6 -10 Q10 0 6 10" stroke="#d06a10" stroke-width="1.2" fill="none"/><rect x="-1.5" y="-14" width="3" height="5" fill="#3a5a2a"/><path d="M-6 -2 l2.5 -3 l2.5 3Z M1 -2 l2.5 -3 l2.5 3Z M-5 3 q5 4 10 0Z" fill="#ffe08a" class="tdeco-glow"/></g>`;
+    g += `<g transform="translate(96,8)" class="tdeco-twk"><path d="M-3 0 Q-8 -6 -14 -1 Q-10 0 -9 3 Q-6 1 -3 2Z M3 0 Q8 -6 14 -1 Q10 0 9 3 Q6 1 3 2Z" fill="#2a2035"/><circle r="3" fill="#2a2035"/></g>`;
+  } else if (theme === "ete") {
+    g += ringAt(52, "#2ec4b6", 3.5) + ringAt(56, "#ffd166", 1.4, 'stroke-dasharray="2 6" stroke-linecap="round"');
+    g += `<g transform="translate(10,90)"><path d="M0 0 C-4 -14 4 -26 18 -30 C10 -20 8 -10 0 0Z" fill="#26804a"/><path d="M0 0 C10 -8 24 -6 32 2 C20 0 10 2 0 0Z" fill="#3cb371"/>`;
+    g += `<g transform="translate(6,-6)">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-6" rx="4.6" ry="6.6" fill="#ff5d73" transform="rotate(${a})"/>`).join("")}<circle r="3.4" fill="#c9184a"/><path d="M0 0 L5 -7" stroke="#ffd166" stroke-width="1.2"/></g></g>`;
+    g += `<g transform="translate(92,8)"><circle r="8" fill="#ffd166"/><g stroke="#ffd166" stroke-width="2" stroke-linecap="round" class="tdeco-twk">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<line x1="${(Math.cos((a * Math.PI) / 180) * 11).toFixed(1)}" y1="${(Math.sin((a * Math.PI) / 180) * 11).toFixed(1)}" x2="${(Math.cos((a * Math.PI) / 180) * 15).toFixed(1)}" y2="${(Math.sin((a * Math.PI) / 180) * 15).toFixed(1)}"/>`).join("")}</g></g>`;
+  } else if (theme === "nouvelan") {
+    g += `<defs><linearGradient id="tfgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#e9c46a"/><stop offset="1" stop-color="#b8862f"/></linearGradient></defs>`;
+    g += ringAt(52, "url(#tfgold)", 4) + ringAt(57, "#e8ecf4", 1, 'stroke-opacity=".6"');
+    for (const [x, y, r] of [[96, 4, 6], [104, 22, 3.5], [-2, 86, 5], [8, 100, 3], [84, 102, 4]]) g += `<g class="tdeco-twk" style="animation-delay:${((x + y) % 7) * 0.2}s">${star5(x, y, r, "#f7e1a0", 0.4)}</g>`;
+    for (let k = 0; k < 8; k++) { const [x, y] = onCircle(150 + k * 9, 58); g += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="3.5" height="1.8" fill="${["#f2d27a", "#e8ecf4", "#ff8fd1", "#7fd6ff"][k % 4]}" transform="rotate(${k * 37} ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }
+  } else if (theme === "valentin") {
+    g += ringAt(52, "#ff8fab", 2.4);
+    for (let k = 0; k < 14; k++) { const [x, y] = onCircle(k * (360 / 14) - 90, 53); g += heart(x, y - 2, 0.42, k % 2 ? "#e2335f" : "#ffd1dc"); }
+    g += `<g class="tdeco-beat">${heart(88, 82, 1.4, "#e2335f")}</g>`;
+  } else if (theme === "juillet") {
+    const arc = (a0, a1, c) => { const [x0, y0] = onCircle(a0, 52), [x1, y1] = onCircle(a1, 52); return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A52 52 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${c}" stroke-width="5" fill="none"/>`; };
+    g += arc(150, 270, "#1d3f9a") + arc(270, 390, "#ffffff") + arc(30, 150, "#c8102e");
+    g += `<g transform="translate(90,90)">${cocarde(0, 0, 11)}<path d="M-5 9 l-4 13 l5 -4 l3 5Z M5 9 l4 13 l-5 -4 l-3 5Z" fill="#c8102e"/></g>`;
+    for (const [x, y, c] of [[4, 8, "#1d3f9a"], [100, 2, "#c8102e"], [-6, 44, "#ffffff"]]) g += star5(x, y, 4, c);
+  } else if (theme === "anniv") {
+    const cols = ["#ff6b9a", "#ffd166", "#4cc9f0", "#7ed957", "#b388ff"];
+    g += ringAt(52, "#ff6b9a", 3);
+    for (let k = 0; k < 16; k++) { const [x, y] = onCircle(k * 22.5, 57); g += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="4" height="2" rx="1" fill="${cols[k % 5]}" transform="rotate(${k * 41} ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }
+    g += `<g transform="translate(84,6) rotate(24)"><defs><clipPath id="tfcone"><path d="M0 -26 L13 8 L-13 8Z"/></clipPath></defs><path d="M0 -26 L13 8 L-13 8Z" fill="#ff6b9a"/><g clip-path="url(#tfcone)" stroke="#ffd166" stroke-width="4"><path d="M-20 -8 L20 -14 M-20 4 L20 -2"/></g><ellipse cx="0" cy="8" rx="14" ry="3" fill="#e04f86"/><circle cx="0" cy="-26" r="4" fill="#ffd166"/></g>`;
+    g += `<g transform="translate(6,96)">${balloonMini("#4cc9f0")}</g><g transform="translate(16,104)">${balloonMini("#ffd166")}</g>`;
+  }
+  return `<svg class="tdeco-frame" viewBox="-20 -20 140 140" aria-hidden="true" style="position:absolute;left:-20%;top:-20%;width:140%;height:140%;pointer-events:none;overflow:visible">${g}</svg>`;
+}
+const balloonMini = (c) => `<ellipse cx="0" cy="-8" rx="6" ry="7.5" fill="${c}"/><path d="M0 0 q-2 6 1 10" stroke="#fff" stroke-opacity=".6" stroke-width=".8" fill="none"/><ellipse cx="-2" cy="-11" rx="1.5" ry="2.2" fill="#fff" opacity=".45"/>`;
+
 // (Code des nouveaux thèmes)
 // =====================================================================
 // ---------- Thèmes supplémentaires : Nouvel An, Saint-Valentin, -------
@@ -982,7 +1041,7 @@ const EXTRA_CSS = `.tdeco-fw{position:absolute;width:0;height:0}
 .tdeco-finale{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}
 .tdeco-cupidzone{position:absolute;right:0;bottom:0;width:640px;height:260px;pointer-events:none}
 .tdeco-cupid{position:absolute;opacity:0;animation:tdeco-cupid 32s ease-in-out infinite}
-@keyframes tdeco-cupid{0%{transform:translate(-520px,-40px);opacity:0}2%{opacity:1}12%{transform:translate(0,0)}14%{transform:translate(0,-6px)}16%{transform:translate(0,0)}18%{transform:translate(0,-4px)}22%{transform:translate(-6px,0)}26%{transform:translate(0,-4px);opacity:1}38%{transform:translate(-380px,-150px);opacity:1}40%,100%{transform:translate(-380px,-150px);opacity:0}}
+@keyframes tdeco-cupid{0%{transform:translate(-520px,-40px);opacity:0}2%{opacity:1}12%{transform:translate(0,0)}14%{transform:translate(0,-6px)}16%{transform:translate(0,0)}18%{transform:translate(0,-4px)}22%{transform:translate(-6px,0)}26%{transform:translate(0,-4px);opacity:1}30%{transform:translate(-60px,10px)}38%{transform:translate(-520px,60px);opacity:1}40%,100%{transform:translate(-560px,64px);opacity:0}}
 .tdeco-cupid .tdeco-bow{transform-box:view-box;transform-origin:20px 0;animation:tdeco-bowpull 32s ease-in-out infinite}
 @keyframes tdeco-bowpull{0%,15%{transform:translateX(0)}20.5%{transform:translateX(-4px)}21%,100%{transform:translateX(0)}}
 .tdeco-cupid .tdeco-string{animation:tdeco-string 32s ease-in-out infinite}

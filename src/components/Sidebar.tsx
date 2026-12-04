@@ -21,6 +21,7 @@ import { useCanEdit } from "@/lib/use-can-edit";
 import { usePermissions } from "@/lib/use-permissions";
 import { NAV_ITEMS as NAV } from "@/lib/nav-items";
 import ThemeHat from "@/components/ThemeHat";
+import ThemeAvatarFrame from "./ThemeAvatarFrame";
 import Tooltip from "@/components/Tooltip";
 
 type PageVisibilityRow = { href: string; hiddenForAll: boolean; hiddenForAgentIds: string; order: number };
@@ -350,6 +351,7 @@ export function Sidebar() {
       {user && (
         <div className="border-t border-white/[0.08] pt-3 mt-2 flex items-center gap-2 px-1">
           <Link href="/profil" className="flex items-center gap-2 flex-1 min-w-0 hover:opacity-80 transition-opacity">
+            <span className="tdeco-front relative shrink-0">
             <div className="w-8 h-8 rounded-full bg-[rgb(var(--brand-500)/0.18)] text-[rgb(var(--brand-400))] flex items-center justify-center text-xs font-medium shrink-0 overflow-hidden">
               {user.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -358,6 +360,8 @@ export function Sidebar() {
                 user.name?.[0] ?? "?"
               )}
             </div>
+            <ThemeAvatarFrame />
+            </span>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium truncate">{user.name}</p>
             </div>

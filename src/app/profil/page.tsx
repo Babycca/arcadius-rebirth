@@ -6,6 +6,7 @@ import { PageShell } from "@/components/PageShell";
 import PersonalizeThemeModal from "@/components/PersonalizeThemeModal";
 import ChangePasswordModal from "@/components/ChangePasswordModal";
 import ThemeColorsPreference from "@/components/ThemeColorsPreference";
+import ThemeAvatarFrame from "@/components/ThemeAvatarFrame";
 import {
   Palette,
   KeyRound,
@@ -117,10 +118,11 @@ export default function ProfilPage() {
   return (
     <PageShell>
       <div className="flex flex-col items-center text-center mb-10">
+        <div className="tdeco-front relative shrink-0 mb-4">
         <button
           onClick={() => fileRef.current?.click()}
           disabled={uploading}
-          className="relative w-28 h-28 rounded-full overflow-hidden group shrink-0 mb-4 ring-4 ring-[rgb(var(--brand-500)/0.25)] shadow-[0_0_40px_rgb(var(--brand-glow)/0.25)] transition-shadow hover:shadow-[0_0_55px_rgb(var(--brand-glow)/0.4)]"
+          className="relative w-28 h-28 rounded-full overflow-hidden group shrink-0 ring-4 ring-[rgb(var(--brand-500)/0.25)] shadow-[0_0_40px_rgb(var(--brand-glow)/0.25)] transition-shadow hover:shadow-[0_0_55px_rgb(var(--brand-glow)/0.4)]"
         >
           {profile.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -134,6 +136,8 @@ export default function ProfilPage() {
             <Camera size={20} className="text-white" />
           </div>
         </button>
+          <ThemeAvatarFrame />
+        </div>
         <input
           ref={fileRef}
           type="file"
