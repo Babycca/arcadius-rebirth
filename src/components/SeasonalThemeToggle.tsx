@@ -118,7 +118,7 @@ function BirthdayList() {
     Promise.all([fetch("/api/agents").then((r) => (r.ok ? r.json() : [])), fetch("/api/theme-birthdays").then((r) => (r.ok ? r.json() : {}))])
       .then(([a, b]) => {
         setAgents(Array.isArray(a) ? a.filter((x: AgentLite) => x.active !== false) : []);
-        setDates(b && typeof b === "object" ? b : {});
+        setDates((b && typeof b === "object" ? b : {}) as Record<string, string>);
       })
       .catch(() => setErr("Impossible de charger les agents."));
   }, []);
