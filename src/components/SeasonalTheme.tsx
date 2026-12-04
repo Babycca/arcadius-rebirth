@@ -34,6 +34,15 @@ const SIDEBAR = 'html.tdeco [class*="w-72"][class*="glass"]';
 const PANELS = [MAIN_PANEL, SIDEBAR];
 const MENU_LINK = '[class*="w-72"][class*="glass"] a.rounded-xl';
 
+// Petits boutons/cartes (moins de 80 px de haut, ex. raccourcis du tableau de
+// bord) : le haut décoré est réduit de moitié pour ne pas passer sur le texte.
+const MINI = "html.tdeco .card-hover.tdeco-mini::before";
+function miniCapsCss(theme: SeasonTheme) {
+  if (theme === "ete") return "";
+  if (theme === "halloween") return `${MINI}{height:30px!important;background-size:30px 30px!important}`;
+  return `${MINI}{height:16px!important;background-size:280px 20px!important}`;
+}
+
 function themeCss(theme: SeasonTheme) {
   const glow = {
     noel: "rgba(200,228,255,.28)",
@@ -60,10 +69,11 @@ html[data-tdeco="anniv"] .tdeco-logo{margin-top:28px}
 html.tdeco-still [class*="tdeco"],html.tdeco-still [class*="tdeco"] *{animation-play-state:paused!important}
 @media (max-width:767px){.tdeco-orn{display:none}.tdeco-corner svg{width:110px;height:110px}}
 ${capsCss(theme, [CARD, LOGIN, ...PANELS])}
+${miniCapsCss(theme)}
 ${hoverCss(theme, [CARD, LOGIN])}
 html.tdeco ${MENU_LINK}:hover{box-shadow:0 0 16px ${glow}!important}
-.tdeco-garland{position:absolute;left:0;right:0;top:0;height:40px;z-index:60;pointer-events:none;overflow:hidden}
-.tdeco-orn{z-index:60}
+.tdeco-garland{position:fixed;left:0;right:0;top:0;height:40px;z-index:60;pointer-events:none;overflow:hidden}
+.tdeco-orn{position:fixed;z-index:60}
 .tdeco-canvas{position:fixed;inset:0;z-index:-10;pointer-events:none}
 .tdeco-corner{position:fixed;z-index:57;pointer-events:none;line-height:0}
 .tdeco-ground{position:fixed;left:0;right:0;bottom:0;height:260px;z-index:58;pointer-events:none;overflow:hidden}
@@ -140,6 +150,32 @@ export default function SeasonalTheme() {
       delete root.dataset.tdeco;
     };
   }, [active, theme, frozen]);
+
+  // Repère les petites cartes (raccourcis, boutons) pour leur donner un haut
+  // décoré plus fin. Revérifié quand la page change ou que la fenêtre bouge.
+  useEffect(() => {
+    if (!active) return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const tag = () => {
+      document.querySelectorAll<HTMLElement>(".card-hover").forEach((el) => {
+        el.classList.toggle("tdeco-mini", el.offsetHeight > 0 && el.offsetHeight < 80);
+      });
+    };
+    const later = () => {
+      clearTimeout(t);
+      t = setTimeout(tag, 250);
+    };
+    tag();
+    const mo = new MutationObserver(later);
+    mo.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("resize", later);
+    return () => {
+      clearTimeout(t);
+      mo.disconnect();
+      window.removeEventListener("resize", later);
+      document.querySelectorAll(".tdeco-mini").forEach((el) => el.classList.remove("tdeco-mini"));
+    };
+  }, [active]);
 
   // Nouvel An : à minuit pile (1er janvier, 00h00 à 00h10), grand feu
   // d'artifice et pluie de confettis, une seule fois.

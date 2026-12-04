@@ -914,6 +914,43 @@ const LETTER = `<div class="tdeco-letter"><svg width="64" height="40" viewBox="-
 <g class="tdeco-wingr"><path d="M16 -2 C28 -16 38 -10 36 -2 C34 2 24 2 16 0Z" fill="#fff4f8"/></g>
 <rect x="-6" y="-4" width="24" height="16" rx="2" fill="#fde2ea"/><path d="M-6 -4 L6 6 L18 -4" stroke="#e2a5b8" stroke-width="1.2" fill="none"/>${heart(6, 6, 0.42, "#e2335f")}</svg></div>`;
 
+
+// Saint-Valentin : de temps en temps, Cupidon arrive, tire une flèche dans le
+// cœur Arcadius et ça explose en plein de petits cœurs. Tout est réglé sur un
+// cycle de 32 s (vol, tir, impact, départ, puis pause).
+const CUPID = `<svg width="84" height="76" viewBox="-42 -38 84 76" aria-hidden="true" style="overflow:visible">
+<g class="tdeco-wingl"><path d="M-8 -6 C-22 -26 -38 -20 -34 -6 C-30 2 -18 2 -8 -2Z" fill="#fff8fb" stroke="#f3c6d6" stroke-width="1"/><path d="M-12 -6 C-22 -16 -30 -12 -28 -6" stroke="#f3c6d6" fill="none"/></g>
+<ellipse cx="0" cy="10" rx="12" ry="14" fill="#f6c9a8"/>
+<path d="M-12 14 Q0 26 12 14 L10 22 Q0 28 -10 22Z" fill="#ffffff"/>
+<circle cx="0" cy="-12" r="11" fill="#f6c9a8"/>
+<g fill="#f2c94c"><circle cx="-9" cy="-19" r="5"/><circle cx="-2" cy="-23" r="5.5"/><circle cx="6" cy="-21" r="5"/><circle cx="11" cy="-15" r="4"/><circle cx="-12" cy="-12" r="3.5"/></g>
+<circle cx="-4" cy="-11" r="1.4" fill="#3a2a30"/><circle cx="4" cy="-11" r="1.4" fill="#3a2a30"/><path d="M-3 -6 Q0 -3 3 -6" stroke="#c2577a" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<circle cx="-7" cy="-7" r="2" fill="#ff9ab5" opacity=".6"/><circle cx="7" cy="-7" r="2" fill="#ff9ab5" opacity=".6"/>
+<path d="M-6 30 q-2 6 2 6 M6 30 q2 6 -2 6" stroke="#f6c9a8" stroke-width="5" stroke-linecap="round" fill="none"/>
+<g class="tdeco-bow"><path d="M26 -18 Q42 0 26 18" stroke="#9b5b3a" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path class="tdeco-string" d="M26 -18 L14 0 L26 18" stroke="#fff" stroke-width="1" fill="none"/>
+<path d="M10 6 Q18 2 24 0" stroke="#f6c9a8" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+<g class="tdeco-wingr"><path d="M8 -6 C20 -24 34 -18 30 -6 C26 1 16 1 8 -2Z" fill="#fff8fb" stroke="#f3c6d6" stroke-width="1"/></g></svg>`;
+const ARROW = `<svg width="54" height="14" viewBox="0 -7 54 14" aria-hidden="true" style="overflow:visible"><line x1="4" y1="0" x2="46" y2="0" stroke="#c9a06a" stroke-width="2"/><path d="M46 -5 L54 0 L46 5Z" fill="#e2335f"/><path d="M0 -5 L8 0 L0 5 L4 0Z M6 -5 L12 0 L6 5" fill="#ff8fab"/></svg>`;
+function cupidZone() {
+  // Repères dans une zone de 640 x 260 collée en bas à droite : le cœur est à
+  // (510, 155), la flèche part de (132, 108), encochée sur l'arc de Cupidon.
+  const ax = 132, ay = 108, hx = 510, hy = 155;
+  const ang = (Math.atan2(hy - ay, hx - ax) * 180) / Math.PI;
+  let pop = "";
+  const cols = ["#ff8fab", "#e2335f", "#ffd1dc", "#ff5d8f", "#ffffff", "#c9184a"];
+  for (let k = 0; k < 30; k++) {
+    const a = (k / 30) * Math.PI * 2 + (k % 3) * 0.2;
+    const d = 60 + ((k * 37) % 70);
+    const sz = 8 + ((k * 13) % 10);
+    pop += `<span class="tdeco-pop" style="left:${hx}px;top:${hy}px;--x:${(Math.cos(a) * d).toFixed(0)}px;--y:${(Math.sin(a) * d * 0.8 - 20).toFixed(0)}px;--r:${(k * 47) % 360}deg"><svg width="${sz}" height="${sz}" viewBox="-9 -7 18 19" style="margin:${-sz / 2}px 0 0 ${-sz / 2}px"><path d="${HEART_D}" fill="${cols[k % cols.length]}"/></svg></span>`;
+  }
+  return `<div class="tdeco-cupidzone" style="--ax:${ax}px;--ay:${ay}px;--dx:${hx - ax - 50}px;--dy:${hy - ay}px;--ang:${ang.toFixed(1)}deg">
+<div class="tdeco-cupid" style="left:${ax - 70}px;top:${ay - 38}px">${CUPID}</div>
+<div class="tdeco-arrow" style="left:${ax}px;top:${ay - 7}px">${ARROW}</div>
+<span class="tdeco-hitring" style="left:${hx}px;top:${hy}px"></span>${pop}</div>`;
+}
+
 const EXTRA_CSS = `.tdeco-fw{position:absolute;width:0;height:0}
 .tdeco-fw .rk{position:absolute;left:-1.5px;top:0;width:3px;height:12px;border-radius:2px;background:currentColor;box-shadow:0 0 6px currentColor;opacity:0;animation:tdeco-rk var(--d) ease-out var(--dl) infinite}
 @keyframes tdeco-rk{0%{transform:translateY(var(--h));opacity:0}3%{opacity:1}27%{transform:translateY(0);opacity:1}29%,100%{transform:translateY(0);opacity:0}}
@@ -922,7 +959,7 @@ const EXTRA_CSS = `.tdeco-fw{position:absolute;width:0;height:0}
 .tdeco-sky{position:absolute;left:0;right:0;bottom:0;height:62px;background-repeat:repeat-x;background-position:0 100%;background-size:240px 66px;opacity:.9}
 .tdeco-twk{animation:tdeco-twk 2.2s ease-in-out infinite}
 @keyframes tdeco-twk{0%,100%{opacity:1}50%{opacity:.35}}
-.tdeco-pdf{position:absolute;left:-460px;bottom:150px;opacity:0;animation:tdeco-pdf 44s linear infinite}
+.tdeco-pdf{position:absolute;left:-460px;bottom:120px;opacity:0;animation:tdeco-pdf 44s linear infinite}
 @keyframes tdeco-pdf{0%{transform:translateX(0);opacity:0}2%{opacity:1}28%{transform:translateX(var(--tdeco-run,calc(100vw + 520px)));opacity:1}29%,100%{opacity:0;transform:translateX(var(--tdeco-run,calc(100vw + 520px)))}}
 .tdeco-rise{position:absolute;bottom:-90px;opacity:0;animation:tdeco-rise var(--d) linear var(--dl) infinite}
 @keyframes tdeco-rise{0%{transform:translate(0,0);opacity:0}6%{opacity:1}80%{opacity:1}100%{transform:translate(var(--dx),-300px);opacity:0}}
@@ -943,7 +980,22 @@ const EXTRA_CSS = `.tdeco-fw{position:absolute;width:0;height:0}
 @keyframes tdeco-cork{0%,70%{transform:translate(0,0) rotate(0);opacity:1}80%{transform:translate(40px,-90px) rotate(260deg);opacity:1}86%,100%{transform:translate(52px,-60px) rotate(400deg);opacity:0}}
 .tdeco-foam{animation:tdeco-foam 5s ease-in-out infinite}
 .tdeco-finale{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}
-@media (prefers-reduced-motion: reduce){.tdeco-fw,.tdeco-pdf,.tdeco-rise,.tdeco-letter{display:none}.tdeco-twk,.tdeco-beat,.tdeco-flame,.tdeco-cork{animation:none}}
+.tdeco-cupidzone{position:absolute;right:0;bottom:0;width:640px;height:260px;pointer-events:none}
+.tdeco-cupid{position:absolute;opacity:0;animation:tdeco-cupid 32s ease-in-out infinite}
+@keyframes tdeco-cupid{0%{transform:translate(-520px,-40px);opacity:0}2%{opacity:1}12%{transform:translate(0,0)}14%{transform:translate(0,-6px)}16%{transform:translate(0,0)}18%{transform:translate(0,-4px)}22%{transform:translate(-6px,0)}26%{transform:translate(0,-4px);opacity:1}38%{transform:translate(-380px,-150px);opacity:1}40%,100%{transform:translate(-380px,-150px);opacity:0}}
+.tdeco-cupid .tdeco-bow{transform-box:view-box;transform-origin:20px 0;animation:tdeco-bowpull 32s ease-in-out infinite}
+@keyframes tdeco-bowpull{0%,15%{transform:translateX(0)}20.5%{transform:translateX(-4px)}21%,100%{transform:translateX(0)}}
+.tdeco-cupid .tdeco-string{animation:tdeco-string 32s ease-in-out infinite}
+@keyframes tdeco-string{0%,15%{d:path("M26 -18 L14 0 L26 18")}20.5%{d:path("M26 -18 L6 0 L26 18")}21.2%,100%{d:path("M26 -18 L26 0 L26 18")}}
+.tdeco-arrow{position:absolute;opacity:0;transform-origin:0 50%;animation:tdeco-arrow 32s linear infinite}
+@keyframes tdeco-arrow{0%,15%{transform:translate(-14px,0) rotate(var(--ang));opacity:0}16%{opacity:1;transform:translate(-14px,0) rotate(var(--ang))}20.5%{transform:translate(-22px,0) rotate(var(--ang));opacity:1}21%{transform:translate(-22px,0) rotate(var(--ang))}24%{transform:translate(var(--dx),var(--dy)) rotate(var(--ang));opacity:1}26%{transform:translate(var(--dx),var(--dy)) rotate(var(--ang));opacity:1}27%,100%{transform:translate(var(--dx),var(--dy)) rotate(var(--ang));opacity:0}}
+.tdeco-hitring{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid #ffd1dc;opacity:0;animation:tdeco-ring 32s ease-out infinite}
+@keyframes tdeco-ring{0%,23.8%{transform:scale(.2);opacity:0}24%{opacity:1;transform:scale(.4)}29%{transform:scale(7);opacity:0}100%{opacity:0}}
+.tdeco-pop{position:absolute;width:0;height:0;opacity:0;animation:tdeco-pop 32s cubic-bezier(.2,.7,.3,1) infinite}
+@keyframes tdeco-pop{0%,23.9%{transform:translate(0,0) scale(.2) rotate(0);opacity:0}24.3%{opacity:1;transform:translate(0,0) scale(.6)}31%{transform:translate(var(--x),var(--y)) scale(1.1) rotate(var(--r));opacity:1}37%{transform:translate(calc(var(--x) * 1.1),calc(var(--y) + 40px)) scale(.9) rotate(var(--r));opacity:0}100%{opacity:0}}
+.tdeco-hit{transform-box:fill-box;transform-origin:center;animation:tdeco-hit 32s ease-out infinite}
+@keyframes tdeco-hit{0%,23.9%{transform:scale(1)}25%{transform:scale(1.25)}28%{transform:scale(.95)}31%,100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.tdeco-fw,.tdeco-pdf,.tdeco-rise,.tdeco-letter,.tdeco-cupidzone{display:none}.tdeco-twk,.tdeco-beat,.tdeco-flame,.tdeco-cork{animation:none}}
 `;
 
 const EXTRA = {
@@ -1001,7 +1053,7 @@ const EXTRA = {
     ground() {
       const now = new Date();
       const yr = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
-      const fws = [firework(12, 200, "#f2d27a", 5.2, 0), firework(30, 230, "#ff8fd1", 6.4, 1.8), firework(48, 190, "#e8ecf4", 5.8, 3.1), firework(64, 220, "#7fd6ff", 6.8, 0.9), firework(80, 205, "#f7c873", 5.5, 2.4)].join("");
+      const fws = [firework(12, 140, "#f2d27a", 5.2, 0, 0.85), firework(30, 165, "#ff8fd1", 6.4, 1.8, 0.85), firework(48, 125, "#e8ecf4", 5.8, 3.1, 0.85), firework(64, 160, "#7fd6ff", 6.8, 0.9, 0.85), firework(80, 135, "#f7c873", 5.5, 2.4, 0.85)].join("");
       const scene = `<svg width="380" height="250" viewBox="0 0 380 250" aria-hidden="true"><defs>${TOWER_DEFS}<linearGradient id="tgold" x1="0" x2="1"><stop offset="0" stop-color="#f7e1a0"/><stop offset=".5" stop-color="#e9c46a"/><stop offset="1" stop-color="#b8862f"/></linearGradient></defs>${TOWER.replace("ROOF", `<g fill="#f2d27a" class="tdeco-twk">${Array.from({ length: 9 }, (_, k) => `<circle cx="${10 + k * 18}" cy="${80 + (k % 2) * 4}" r="1.8"/>`).join("")}</g>`)}
 <g transform="translate(70,150)"><g transform="rotate(-28 20 60)"><rect x="12" y="20" width="16" height="44" rx="5" fill="#1d4d2e"/><path d="M15 20 L16 6 L24 6 L25 20Z" fill="#1d4d2e"/><rect x="15" y="0" width="10" height="12" rx="2" fill="url(#tgold)"/><rect x="12" y="34" width="16" height="14" fill="url(#tgold)"/>
 <g class="tdeco-cork"><rect x="16" y="-6" width="8" height="7" rx="2" fill="#d9b98a"/></g></g>
@@ -1075,10 +1127,10 @@ const EXTRA = {
       const scene = `<svg width="380" height="250" viewBox="0 0 380 250" aria-hidden="true" style="overflow:visible"><defs><radialGradient id="thg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff8fab" stop-opacity=".55"/><stop offset="1" stop-color="#ff8fab" stop-opacity="0"/></radialGradient>
 <linearGradient id="thf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5d8f"/><stop offset="1" stop-color="#c9184a"/></linearGradient></defs>
 <circle cx="250" cy="150" r="90" fill="url(#thg)"/>
-<g class="tdeco-beat"><path d="${HEART_D}" transform="translate(250,132) scale(5.2)" fill="url(#thf)"/><path d="M0 -2 C-2 -6 -8 -5 -8 0" transform="translate(250,132) scale(5.2)" stroke="#fff" stroke-opacity=".45" stroke-width=".7" fill="none"/>
-<text x="250" y="150" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="15" fill="#fff">Arcadius</text></g>${roses}</svg>`;
-      const cloud = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="60" viewBox="0 0 300 60"><path d="M0 40 Q20 14 50 30 Q70 6 102 26 Q128 4 160 26 Q186 8 214 28 Q242 10 270 30 Q290 20 300 30 L300 60 L0 60Z" fill="#f7b6c8" opacity=".55"/><path d="M0 48 Q28 28 60 42 Q88 24 120 40 Q150 26 180 42 Q210 28 240 42 Q270 30 300 44 L300 60 L0 60Z" fill="#ffd6e2"/></svg>`);
-      return `${bals}${LETTER}<div style='position:absolute;left:0;right:0;bottom:0;height:60px;background:${cloud} 0 100%/300px 60px repeat-x'></div><div style="position:absolute;right:0;bottom:0">${scene}</div>`;
+<g class="tdeco-hit"><g class="tdeco-beat"><path d="${HEART_D}" transform="translate(250,132) scale(5.2)" fill="url(#thf)"/><path d="M0 -2 C-2 -6 -8 -5 -8 0" transform="translate(250,132) scale(5.2)" stroke="#fff" stroke-opacity=".45" stroke-width=".7" fill="none"/>
+<text x="250" y="150" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="15" fill="#fff">Arcadius</text></g></g>${roses}</svg>`;
+      const cloud = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="60" viewBox="0 0 300 60"><path d="M0 34 Q20 14 50 30 Q70 6 102 26 Q128 4 160 26 Q186 8 214 28 Q242 10 270 30 Q288 16 300 34 L300 60 L0 60Z" fill="#f7b6c8" opacity=".55"/><path d="M0 44 Q28 28 60 42 Q88 24 120 40 Q150 26 180 42 Q210 28 240 42 Q270 28 300 44 L300 60 L0 60Z" fill="#ffd6e2"/></svg>`);
+      return `${bals}${LETTER}<div style='position:absolute;left:0;right:0;bottom:0;height:60px;background:${cloud} 0 100%/300px 60px repeat-x'></div><div style="position:absolute;right:0;bottom:0">${scene}</div>${cupidZone()}`;
     },
     particle(p, i) {
       p.kind = "heart";
@@ -1126,7 +1178,7 @@ const EXTRA = {
     hat: `<svg width="92" height="46" viewBox="0 0 92 46" aria-hidden="true" style="position:absolute;top:-28px;left:50%;transform:translateX(-50%) rotate(-6deg);pointer-events:none">
 <path d="M4 38 Q46 -6 88 38 Q46 30 4 38Z" fill="#1a2240" stroke="#3a4570" stroke-width="1"/><path d="M8 36 Q46 24 84 36" stroke="#e9c46a" stroke-width="2" fill="none"/>${cocarde(60, 20, 7)}<path d="M4 38 Q2 42 6 42 M88 38 Q90 42 86 42" stroke="#e9c46a" stroke-width="2" fill="none"/></svg>`,
     ground() {
-      const fws = [firework(10, 190, "#3d6ae0", 5.6, 0), firework(27, 225, "#ffffff", 6.2, 2.1), firework(44, 200, "#ff3b55", 5.4, 1.0), firework(60, 230, "#3d6ae0", 6.6, 3.0), firework(76, 195, "#ff3b55", 5.9, 1.7), firework(88, 220, "#ffffff", 6.0, 4.0)].join("");
+      const fws = [firework(10, 130, "#3d6ae0", 5.6, 0, 0.85), firework(27, 160, "#ffffff", 6.2, 2.1, 0.85), firework(44, 140, "#ff3b55", 5.4, 1.0, 0.85), firework(60, 165, "#3d6ae0", 6.6, 3.0, 0.85), firework(76, 125, "#ff3b55", 5.9, 1.7, 0.85), firework(88, 155, "#ffffff", 6.0, 4.0, 0.85)].join("");
       const scene = `<svg width="380" height="250" viewBox="0 0 380 250" aria-hidden="true"><defs>${TOWER_DEFS}</defs>${TOWER.replace("ROOF", `<g transform="translate(76,-30)"><line x1="0" y1="0" x2="0" y2="34" stroke="#c9ced8" stroke-width="2"/><g class="tdeco-flag" style="transform-origin:0 0"><rect x="1" y="0" width="10" height="20" fill="#1d3f9a"/><rect x="11" y="0" width="10" height="20" fill="#fff"/><rect x="21" y="0" width="10" height="20" fill="#c8102e"/></g></g>`)}</svg>`;
       return `${fws}${JETS}<div class="tdeco-sky" style='background-image:${SKY_FR}'></div><div style="position:absolute;left:16%;bottom:0;transform:scale(.72);transform-origin:50% 100%">${EIFFEL}</div><div style="position:absolute;right:0;bottom:2px">${scene}</div>`;
     },
