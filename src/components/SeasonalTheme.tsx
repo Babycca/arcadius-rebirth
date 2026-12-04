@@ -66,7 +66,8 @@ html.tdeco ${MENU_LINK}:hover{box-shadow:0 0 16px ${glow}!important}
 .tdeco-orn{z-index:60}
 .tdeco-canvas{position:fixed;inset:0;z-index:-10;pointer-events:none}
 .tdeco-corner{position:fixed;z-index:57;pointer-events:none;line-height:0}
-.tdeco-ground{position:absolute;left:0;right:0;bottom:0;height:260px;z-index:58;pointer-events:none;overflow:hidden}
+.tdeco-ground{position:fixed;left:0;right:0;bottom:0;height:260px;z-index:58;pointer-events:none;overflow:hidden}
+html.tdeco body:has(.tdeco-ground){padding-bottom:64px}
 ${THEME_BASE_CSS}`;
 }
 
