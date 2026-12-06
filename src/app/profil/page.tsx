@@ -257,7 +257,7 @@ export default function ProfilPage() {
               <span className="w-8 h-8 rounded-lg bg-white/[0.06] flex items-center justify-center mb-2.5">
                 <Building2 size={15} className="text-[rgb(var(--muted))]" />
               </span>
-              <p className="text-xs text-[rgb(var(--muted))] mb-1">Bénéfice entreprise (10%)</p>
+              <p className="text-xs text-[rgb(var(--muted))] mb-1">Bénéfice entreprise</p>
               <p className="text-2xl font-semibold text-[rgb(var(--muted))]">
                 ${p.companyProfit.toLocaleString("fr-FR")}
               </p>

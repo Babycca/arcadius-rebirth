@@ -31,8 +31,11 @@ export async function GET() {
 
   if (!agent) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
 
-  const [sales, bonus] = await Promise.all([
+  const [sales, garageSales, bonus] = await Promise.all([
     prisma.sale.findMany({ where: { agentId: userId, weekId: { notIn: archivedWeekIds } } }),
+    // Garages spéciaux posés par l'agent : comptent dans son CA et son salaire,
+    // comme dans la Comptabilité (ils manquaient ici).
+    prisma.garageSale.findMany({ where: { agentId: userId, weekId: { notIn: archivedWeekIds } } }),
     // orderBy id desc : plusieurs lignes de prime peuvent coexister tant que
     // rien n'est archivé (une semaine fusionnée avec une autre, voir
     // lib/accounting/week.ts) — on veut toujours la plus récente, pas celle
@@ -43,7 +46,7 @@ export async function GET() {
     }),
   ]);
   const rule = rules.find((r) => r.grade === agent.grade) ?? null;
-  const payroll = computeAgentPayroll(sales, rule, bonus ? { enabled: bonus.enabled, amount: bonus.amount } : null);
+  const payroll = computeAgentPayroll(sales, rule, bonus ? { enabled: bonus.enabled, amount: bonus.amount } : null, garageSales);
 
   return NextResponse.json({ ...agent, payroll });
 }
