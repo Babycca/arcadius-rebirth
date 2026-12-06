@@ -77,7 +77,12 @@ export function logoHueRotationDeg(hex: string): number {
 export function logoFilter(hex: string): string {
   const rgb = hexToRgb(hex);
   if (!rgb) return "none";
-  const [h, s, l] = rgbToHsl(...rgb);
+  const [h, s, rawL] = rgbToHsl(...rgb);
+  // Même plage de luminosité que la palette (blanc → gris clair, noir → gris foncé).
+  const l = Math.min(0.6, Math.max(0.38, rawL));
+  // Couleur sans teinte (blanc, gris, noir) : le bâtiment en fond passe en
+  // niveaux de gris. Sinon hue-rotate partait de la teinte "0" = rouge.
+  if (s < 0.1) return `grayscale(1) brightness(${Math.min(1.1, Math.max(0.6, l / LOGO_BASE_LIGHT)).toFixed(2)})`;
   const hueRotate = Math.round(((h - LOGO_BASE_HUE + 360) % 360));
   const saturate = Math.min(3, Math.max(0.3, s / LOGO_BASE_SAT || 1));
   const brightness = Math.min(2.2, Math.max(0.4, l / LOGO_BASE_LIGHT));
