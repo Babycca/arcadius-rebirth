@@ -22,6 +22,7 @@ export default function ThemeAccent() {
       root.style.removeProperty("--bg-elevated");
       root.style.removeProperty("--bg-elevated-2");
       root.style.removeProperty("--logo-filter");
+      root.style.removeProperty("--brand-ink");
       return;
     }
     const palette = paletteFromAccent(accentColor);
@@ -33,6 +34,7 @@ export default function ThemeAccent() {
     root.style.setProperty("--bg-elevated", palette.bgElevated);
     root.style.setProperty("--bg-elevated-2", palette.bgElevated2);
     root.style.setProperty("--logo-filter", logoFilter(accentColor));
+    root.style.setProperty("--brand-ink", palette.ink);
   }, [accentColor]);
 
   return null;

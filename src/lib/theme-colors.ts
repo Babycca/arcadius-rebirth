@@ -57,17 +57,19 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
 }
 
 // Ramène une couleur choisie dans une plage lisible sur le fond sombre, en
-// gardant son "intensité" : un rose poudré reste poudré (pas rose fluo), le
-// blanc devient gris clair, le noir gris foncé. On conserve la chroma (écart
+// gardant son "intensité" : un rose poudré reste poudré (pas rose fluo), un
+// bleu presque blanc reste un bleu très clair, le noir devient gris foncé.
+// Les couleurs claires sont permises : les boutons passent alors en texte
+// foncé (--brand-ink) pour rester lisibles. On conserve la chroma (écart
 // entre la composante la plus forte et la plus faible) plutôt que la
 // saturation HSL, qui grimpe à 100 % pour les couleurs très claires.
 function usableHsl(rgb: [number, number, number]) {
   const [h, s, rawL] = rgbToHsl(...rgb);
   const chroma = s * (1 - Math.abs(2 * rawL - 1));
-  const l = Math.min(0.68, Math.max(0.38, rawL));
+  const l = Math.min(0.82, Math.max(0.38, rawL));
   const room = 1 - Math.abs(2 * l - 1);
   // Jamais plus saturé que la couleur choisie : seules les couleurs pâles sont adoucies.
-  const sat = l === rawL ? s : Math.min(s, (chroma * 1.5) / room);
+  const sat = l === rawL ? s : Math.min(s, (chroma * 2.2) / room);
   return { h, s: sat, l, grey: chroma < 0.04 };
 }
 
@@ -95,10 +97,10 @@ export function logoFilter(hex: string): string {
   const { h, s, l, grey } = usableHsl(rgb);
   // Couleur sans teinte (blanc, gris, noir) : le bâtiment en fond passe en
   // niveaux de gris. Sinon hue-rotate partait de la teinte "0" = rouge.
-  if (grey) return `grayscale(1) brightness(${Math.min(1.1, Math.max(0.6, l / LOGO_BASE_LIGHT)).toFixed(2)})`;
+  if (grey) return `grayscale(1) brightness(${Math.min(1.25, Math.max(0.6, l / LOGO_BASE_LIGHT)).toFixed(2)})`;
   const hueRotate = Math.round(((h - LOGO_BASE_HUE + 360) % 360));
   const saturate = Math.min(3, Math.max(0.3, s / LOGO_BASE_SAT || 1));
-  const brightness = Math.min(2.2, Math.max(0.4, l / LOGO_BASE_LIGHT));
+  const brightness = Math.min(1.35, Math.max(0.4, l / LOGO_BASE_LIGHT));
   return `hue-rotate(${hueRotate}deg) saturate(${saturate.toFixed(2)}) brightness(${brightness.toFixed(2)})`;
 }
 
@@ -128,5 +130,7 @@ export function paletteFromAccent(hex: string) {
     glow: base.join(" "),
     bgElevated: bgElevated.join(" "),
     bgElevated2: bgElevated2.join(" "),
+    // Texte posé sur un bouton de la couleur d'accent : foncé si l'accent est clair.
+    ink: l > 0.7 ? "26 20 32" : "255 255 255",
   };
 }

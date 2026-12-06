@@ -90,6 +90,17 @@ body {
   font-weight: 700;
 }
 
+/* Boutons à la couleur d'accent : le texte devient foncé quand la couleur
+   choisie est très claire (blanc, pastel…), sinon il reste blanc. */
+:root {
+  --brand-ink: 255 255 255;
+}
+.text-white[class*="from-[rgb(var(--brand-500))]"],
+.text-white[class*="bg-[rgb(var(--brand-500))]"],
+.text-white[class*="bg-[rgb(var(--brand-600))]"] {
+  color: rgb(var(--brand-ink));
+}
+
 .brand-gradient-text {
   background: linear-gradient(135deg, rgb(var(--brand-400)), rgb(var(--brand-600)));
   -webkit-background-clip: text;

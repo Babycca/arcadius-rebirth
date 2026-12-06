@@ -53,7 +53,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {palette && (
           <style
             dangerouslySetInnerHTML={{
-              __html: `:root{--brand-400:${palette[400]};--brand-500:${palette[500]};--brand-600:${palette[600]};--brand-glow:${palette.glow};--bg-elevated:${palette.bgElevated};--bg-elevated-2:${palette.bgElevated2};--logo-filter:${logoFilterValue};}`,
+              __html: `:root{--brand-400:${palette[400]};--brand-500:${palette[500]};--brand-600:${palette[600]};--brand-glow:${palette.glow};--bg-elevated:${palette.bgElevated};--bg-elevated-2:${palette.bgElevated2};--logo-filter:${logoFilterValue};--brand-ink:${palette.ink};}`,
             }}
           />
         )}
