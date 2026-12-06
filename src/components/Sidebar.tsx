@@ -243,7 +243,6 @@ export function Sidebar() {
             src="/images/logo.png"
             alt="Arcadius"
             className="w-9 h-9 rounded-xl shrink-0"
-            style={{ filter: "var(--logo-filter, none)" }}
           />
           <span className="font-heading text-lg brand-gradient-text">Arcadius</span>
         </div>
@@ -282,8 +281,7 @@ export function Sidebar() {
               src="/images/logo.png"
               alt="Arcadius"
               className="w-20 h-20 rounded-2xl shrink-0"
-              style={{ filter: "var(--logo-filter, none)" }}
-            />
+              />
             <ThemeHat />
           </span>
           <span className="font-heading text-2xl brand-gradient-text">Arcadius</span>
