@@ -87,7 +87,13 @@ export function logoFilter(hex: string): string {
 export function paletteFromAccent(hex: string) {
   const rgb = hexToRgb(hex);
   if (!rgb) return null;
-  const [h, s, l] = rgbToHsl(...rgb);
+  const [h, s, rawL] = rgbToHsl(...rgb);
+  // Une couleur perso presque blanche (ou presque noire) rendait le site
+  // illisible : texte blanc sur bouton blanc, titres en dégradé invisibles…
+  // On garde la teinte choisie mais on ramène sa luminosité dans une plage
+  // lisible sur le fond sombre (blanc → gris clair, noir → gris foncé).
+  const l = Math.min(0.6, Math.max(0.38, rawL));
+  const base = hslToRgb(h, s, l);
 
   const clamp = (v: number) => Math.min(0.92, Math.max(0.08, v));
   const lighter = hslToRgb(h, s, clamp(l + 0.14));
@@ -96,14 +102,16 @@ export function paletteFromAccent(hex: string) {
   // Fonds des panneaux "glass"/"glass-strong" : même teinte que l'accent,
   // mais très sombre et peu saturée, pour que les fenêtres/cartes suivent
   // la couleur choisie au lieu de garder un violet fixe.
-  const bgElevated = hslToRgb(h, 0.35, 0.09);
-  const bgElevated2 = hslToRgb(h, 0.32, 0.12);
+  // Couleur sans teinte (blanc, gris, noir) : fonds gris neutres, pas rouges.
+  const grey = s < 0.1;
+  const bgElevated = hslToRgb(h, grey ? 0.06 : 0.35, 0.09);
+  const bgElevated2 = hslToRgb(h, grey ? 0.06 : 0.32, 0.12);
 
   return {
     400: lighter.join(" "),
-    500: `${rgb[0]} ${rgb[1]} ${rgb[2]}`,
+    500: base.join(" "),
     600: darker.join(" "),
-    glow: `${rgb[0]} ${rgb[1]} ${rgb[2]}`,
+    glow: base.join(" "),
     bgElevated: bgElevated.join(" "),
     bgElevated2: bgElevated2.join(" "),
   };
