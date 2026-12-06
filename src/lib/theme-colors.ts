@@ -56,6 +56,21 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
 }
 
+// Ramène une couleur choisie dans une plage lisible sur le fond sombre, en
+// gardant son "intensité" : un rose poudré reste poudré (pas rose fluo), le
+// blanc devient gris clair, le noir gris foncé. On conserve la chroma (écart
+// entre la composante la plus forte et la plus faible) plutôt que la
+// saturation HSL, qui grimpe à 100 % pour les couleurs très claires.
+function usableHsl(rgb: [number, number, number]) {
+  const [h, s, rawL] = rgbToHsl(...rgb);
+  const chroma = s * (1 - Math.abs(2 * rawL - 1));
+  const l = Math.min(0.68, Math.max(0.38, rawL));
+  const room = 1 - Math.abs(2 * l - 1);
+  // Jamais plus saturé que la couleur choisie : seules les couleurs pâles sont adoucies.
+  const sat = l === rawL ? s : Math.min(s, (chroma * 1.5) / room);
+  return { h, s: sat, l, grey: chroma < 0.04 };
+}
+
 // Teinte/saturation/luminosité dominantes (bleu) du logo source — sert de
 // référence pour calculer le filtre CSS nécessaire pour l'accorder à la
 // couleur choisie.
@@ -77,12 +92,10 @@ export function logoHueRotationDeg(hex: string): number {
 export function logoFilter(hex: string): string {
   const rgb = hexToRgb(hex);
   if (!rgb) return "none";
-  const [h, s, rawL] = rgbToHsl(...rgb);
-  // Même plage de luminosité que la palette (blanc → gris clair, noir → gris foncé).
-  const l = Math.min(0.6, Math.max(0.38, rawL));
+  const { h, s, l, grey } = usableHsl(rgb);
   // Couleur sans teinte (blanc, gris, noir) : le bâtiment en fond passe en
   // niveaux de gris. Sinon hue-rotate partait de la teinte "0" = rouge.
-  if (s < 0.1) return `grayscale(1) brightness(${Math.min(1.1, Math.max(0.6, l / LOGO_BASE_LIGHT)).toFixed(2)})`;
+  if (grey) return `grayscale(1) brightness(${Math.min(1.1, Math.max(0.6, l / LOGO_BASE_LIGHT)).toFixed(2)})`;
   const hueRotate = Math.round(((h - LOGO_BASE_HUE + 360) % 360));
   const saturate = Math.min(3, Math.max(0.3, s / LOGO_BASE_SAT || 1));
   const brightness = Math.min(2.2, Math.max(0.4, l / LOGO_BASE_LIGHT));
@@ -92,12 +105,9 @@ export function logoFilter(hex: string): string {
 export function paletteFromAccent(hex: string) {
   const rgb = hexToRgb(hex);
   if (!rgb) return null;
-  const [h, s, rawL] = rgbToHsl(...rgb);
   // Une couleur perso presque blanche (ou presque noire) rendait le site
   // illisible : texte blanc sur bouton blanc, titres en dégradé invisibles…
-  // On garde la teinte choisie mais on ramène sa luminosité dans une plage
-  // lisible sur le fond sombre (blanc → gris clair, noir → gris foncé).
-  const l = Math.min(0.6, Math.max(0.38, rawL));
+  const { h, s, l, grey } = usableHsl(rgb);
   const base = hslToRgb(h, s, l);
 
   const clamp = (v: number) => Math.min(0.92, Math.max(0.08, v));
@@ -108,7 +118,6 @@ export function paletteFromAccent(hex: string) {
   // mais très sombre et peu saturée, pour que les fenêtres/cartes suivent
   // la couleur choisie au lieu de garder un violet fixe.
   // Couleur sans teinte (blanc, gris, noir) : fonds gris neutres, pas rouges.
-  const grey = s < 0.1;
   const bgElevated = hslToRgb(h, grey ? 0.06 : 0.35, 0.09);
   const bgElevated2 = hslToRgb(h, grey ? 0.06 : 0.32, 0.12);
 
