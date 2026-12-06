@@ -65,6 +65,7 @@ export default function LoginPage() {
                 src="/images/logo.png"
                 alt="Arcadius"
                 className="relative w-20 h-20 rounded-2xl shrink-0"
+                style={{ filter: "drop-shadow(0 0 8px rgb(var(--brand-500) / 0.75)) drop-shadow(0 0 20px rgb(var(--brand-500) / 0.4))" }}
               />
               <ThemeHat />
             </div>

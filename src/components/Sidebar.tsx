@@ -243,6 +243,8 @@ export function Sidebar() {
             src="/images/logo.png"
             alt="Arcadius"
             className="w-9 h-9 rounded-xl shrink-0"
+            // Logo toujours blanc, avec une lueur de la couleur du site.
+            style={{ filter: "drop-shadow(0 0 8px rgb(var(--brand-500) / 0.75)) drop-shadow(0 0 20px rgb(var(--brand-500) / 0.4))" }}
           />
           <span className="font-heading text-lg brand-gradient-text">Arcadius</span>
         </div>
@@ -281,7 +283,8 @@ export function Sidebar() {
               src="/images/logo.png"
               alt="Arcadius"
               className="w-20 h-20 rounded-2xl shrink-0"
-              />
+              style={{ filter: "drop-shadow(0 0 8px rgb(var(--brand-500) / 0.75)) drop-shadow(0 0 20px rgb(var(--brand-500) / 0.4))" }}
+            />
             <ThemeHat />
           </span>
           <span className="font-heading text-2xl brand-gradient-text">Arcadius</span>
