@@ -22,6 +22,7 @@ import { usePermissions } from "@/lib/use-permissions";
 import { NAV_ITEMS as NAV } from "@/lib/nav-items";
 import ThemeHat from "@/components/ThemeHat";
 import ThemeAvatarFrame from "./ThemeAvatarFrame";
+import PresenceIndicator from "./PresenceIndicator";
 import Tooltip from "@/components/Tooltip";
 
 type PageVisibilityRow = { href: string; hiddenForAll: boolean; hiddenForAgentIds: string; order: number };
@@ -265,7 +266,7 @@ export function Sidebar() {
       )}
 
       <aside
-        className={`fixed md:static inset-y-0 left-0 z-50 w-72 md:w-72 flex flex-col glass m-4 rounded-2xl p-4 gap-1 shrink-0 overflow-y-auto transition-transform duration-300 md:translate-x-0 ${
+        className={`dg-rail fixed md:static inset-y-0 left-0 z-50 w-72 md:w-72 flex flex-col glass m-4 rounded-2xl p-4 gap-1 shrink-0 overflow-y-auto transition-transform duration-300 md:translate-x-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-[120%]"
         }`}
       >
@@ -276,7 +277,7 @@ export function Sidebar() {
         >
           <X size={18} />
         </button>
-        <div className="px-2 pb-4 mb-2 border-b border-white/[0.08] flex flex-col items-center text-center">
+        <div className="dg-brand px-2 pb-4 mb-2 border-b border-white/[0.08] flex flex-col items-center text-center">
           <span className="tdeco-logo relative inline-block mb-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -287,9 +288,9 @@ export function Sidebar() {
             />
             <ThemeHat />
           </span>
-          <span className="font-heading text-2xl brand-gradient-text">Arcadius</span>
-          <p className="text-xs text-[rgb(var(--muted))] mt-0.5">Agence immobilière</p>
-          <div className="flex flex-col items-center mt-2">
+          <span className="dg-open font-heading text-2xl brand-gradient-text">Arcadius</span>
+          <p className="dg-open text-xs text-[rgb(var(--muted))] mt-0.5">Agence immobilière</p>
+          <div className="dg-open flex flex-col items-center mt-2">
             <LiveClock />
           </div>
         </div>
@@ -297,7 +298,7 @@ export function Sidebar() {
       <div className="flex-1 flex flex-col gap-1">
         {pinnedPages.length > 0 && (
           <div className="mb-2 pb-2 border-b border-white/[0.08] flex flex-col gap-1">
-            <p className="text-[10px] uppercase tracking-wide text-[rgb(var(--muted))] px-3 mb-0.5">
+            <p className="dg-open text-[10px] uppercase tracking-wide text-[rgb(var(--muted))] px-3 mb-0.5">
               Épinglés
             </p>
             {orderedNav
@@ -350,9 +351,11 @@ export function Sidebar() {
       </div>
 
       {user && (
-        <div className="border-t border-white/[0.08] pt-3 mt-2 flex items-center gap-2 px-1">
+        <div className="dg-foot border-t border-white/[0.08] pt-3 mt-2 flex items-center gap-2 px-1">
+          {/* Design Glass : photo + point vert ici (liste « En ligne » au clic). */}
+          <PresenceIndicator variant="menu" />
           <Link href="/profil" className="flex items-center gap-2 flex-1 min-w-0 hover:opacity-80 transition-opacity">
-            <span className="tdeco-front relative shrink-0">
+            <span className="og-avatar tdeco-front relative shrink-0">
             <div className="w-8 h-8 rounded-full bg-[rgb(var(--brand-500)/0.18)] text-[rgb(var(--brand-400))] flex items-center justify-center text-xs font-medium shrink-0 overflow-hidden">
               {user.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -363,7 +366,7 @@ export function Sidebar() {
             </div>
             <ThemeAvatarFrame />
             </span>
-            <div className="flex-1 min-w-0">
+            <div className="dg-open flex-1 min-w-0">
               <p className="text-xs font-medium truncate">{user.name}</p>
             </div>
           </Link>

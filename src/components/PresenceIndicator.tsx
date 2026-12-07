@@ -4,24 +4,26 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import UserAvatar from "./UserAvatar";
 
-type OnlineAgent = { id: string; name: string; avatarUrl: string | null; grade: string };
+type OnlineAgent = { id: string; name: string; avatarUrl: string | null; grade: string; page?: string | null };
 
-const PANEL_WIDTH = 192; // w-48
+const PANEL_WIDTH = 256; // w-64 (la page de chacun s'affiche pour les admins)
 
 // Avatar du compte + petite pastille verte néon (en ligne/présence
 // générale du site, pas liée à soi). Sur un vrai pointeur souris, un
 // survol ouvre la liste des agents actuellement connectés ; sur tactile
 // (pas de "hover" fiable, cause des pop-up mal positionnés/coincés sur
 // mobile), un tap fait pareil, et un tap ailleurs referme.
-export default function PresenceIndicator() {
+export default function PresenceIndicator({ variant = "top" }: { variant?: "top" | "menu" } = {}) {
+  const menu = variant === "menu";
   const [open, setOpen] = useState(false);
   const [canHover, setCanHover] = useState(true);
   const [agents, setAgents] = useState<OnlineAgent[] | null>(null);
-  const [pos, setPos] = useState({ top: 0, left: 0 });
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number }>({ top: 0, left: 0 });
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setCanHover(window.matchMedia("(hover: hover) and (pointer: fine)").matches);
+    // Version "menu" : uniquement au clic (pas au simple survol).
+    setCanHover(!menu && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
   }, []);
 
   function openPanel() {
@@ -31,7 +33,9 @@ export default function PresenceIndicator() {
         Math.max(8, rect.right - PANEL_WIDTH),
         window.innerWidth - PANEL_WIDTH - 8
       );
-      setPos({ top: rect.bottom + 8, left });
+      // Version "menu" (en bas à gauche) : le panneau s'ouvre vers le haut.
+      if (menu) setPos({ bottom: window.innerHeight - rect.top + 8, left: Math.max(8, rect.left) });
+      else setPos({ top: rect.bottom + 8, left });
     }
     setOpen(true);
     fetch("/api/presence/online", { cache: "no-store" })
@@ -48,7 +52,7 @@ export default function PresenceIndicator() {
   return (
     <div
       ref={wrapRef}
-      className="tdeco-front relative"
+      className={`tdeco-front relative ${menu ? "presence-menu" : "presence-top"}`}
       onMouseEnter={canHover ? openPanel : undefined}
       onMouseLeave={canHover ? () => setOpen(false) : undefined}
     >
@@ -71,8 +75,8 @@ export default function PresenceIndicator() {
               <div className="fixed inset-0 z-[999]" onClick={() => setOpen(false)} />
             )}
             <div
-              className="fixed z-[1000] w-48 rounded-lg overflow-hidden border border-white/[0.08] shadow-lg glass-popover"
-              style={{ top: pos.top, left: pos.left }}
+              className="fixed z-[1000] w-64 rounded-lg overflow-hidden border border-white/[0.08] shadow-lg glass-popover"
+              style={{ top: pos.top, bottom: pos.bottom, left: pos.left }}
               onMouseEnter={canHover ? openPanel : undefined}
               onMouseLeave={canHover ? () => setOpen(false) : undefined}
             >
@@ -99,7 +103,10 @@ export default function PresenceIndicator() {
                           a.name[0]
                         )}
                       </span>
-                      <p className="text-xs truncate">{a.name}</p>
+                      <p className="text-xs truncate flex-1">{a.name}</p>
+                      {a.page && (
+                        <span className="text-[10px] text-[rgb(var(--muted))] truncate max-w-[45%] text-right">{a.page}</span>
+                      )}
                     </div>
                   ))}
                 </div>

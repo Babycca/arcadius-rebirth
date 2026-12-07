@@ -45,7 +45,7 @@ function SortableNavItem({
         <button
           {...attributes}
           {...listeners}
-          className="text-[rgb(var(--muted))] hover:text-[rgb(var(--foreground))] cursor-grab active:cursor-grabbing shrink-0 touch-none p-1"
+          className="dg-handle text-[rgb(var(--muted))] hover:text-[rgb(var(--foreground))] cursor-grab active:cursor-grabbing shrink-0 touch-none p-1"
         >
           <GripVertical size={13} />
         </button>

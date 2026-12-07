@@ -368,3 +368,53 @@ html.opti-total .twinkle-star { display: none !important; }
 html.opti-total .glass,
 html.opti-total .glass-strong { background: rgb(var(--bg-elevated-2)) !important; }
 html.opti-total .card-hover:hover { transform: none; }
+
+/* ---------- Glass : photo + « En ligne » en bas du menu ---------- */
+.presence-menu { display: none; }
+html.dglass .presence-menu { display: block; }
+html.dglass .presence-top,
+html.dglass .og-avatar { display: none; }
+
+/* ---------- Glass : menu en barre fine qui s'élargit au survol (ordinateur) ---------- */
+@media (min-width: 768px) {
+  html.dglass aside.dg-rail {
+    position: fixed !important;
+    top: 16px;
+    bottom: 16px;
+    left: 16px;
+    margin: 0;
+    width: 76px;
+    padding: 14px 10px;
+    z-index: 55;
+    overflow-x: hidden;
+    transition: width 0.45s cubic-bezier(.22, 1, .36, 1), box-shadow 0.3s;
+  }
+  html.dglass aside.dg-rail:hover {
+    width: 290px;
+    box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.8), 0 0 40px -12px rgb(var(--brand-glow) / 0.3);
+  }
+  html.dglass main { padding-left: 108px !important; }
+
+  /* Fermé : on ne garde que les icônes. */
+  html.dglass aside.dg-rail .dg-open,
+  html.dglass aside.dg-rail a span,
+  html.dglass aside.dg-rail a p { opacity: 0; transition: opacity 0.25s; white-space: nowrap; }
+  html.dglass aside.dg-rail:hover .dg-open,
+  html.dglass aside.dg-rail:hover a span,
+  html.dglass aside.dg-rail:hover a p { opacity: 1; }
+  html.dglass aside.dg-rail:not(:hover) .dg-open { height: 0; margin: 0; overflow: hidden; }
+  /* Punaises, poignées de tri et boutons du bas : seulement menu ouvert. */
+  html.dglass aside.dg-rail:not(:hover) .group > :not(a),
+  html.dglass aside.dg-rail:not(:hover) .dg-handle,
+  html.dglass aside.dg-rail:not(:hover) .dg-foot > :not(.presence-menu):not(a) { display: none; }
+  html.dglass aside.dg-rail a { white-space: nowrap; }
+
+  /* Logo plus petit quand le menu est fermé. */
+  html.dglass aside.dg-rail .dg-brand { padding-bottom: 12px; }
+  html.dglass aside.dg-rail .dg-brand img { width: 44px; height: 44px; transition: width 0.4s, height 0.4s; }
+  html.dglass aside.dg-rail:hover .dg-brand img { width: 64px; height: 64px; }
+  html.dglass aside.dg-rail .dg-foot { padding-left: 4px; }
+}
+
+/* Punaises blanches. */
+html.dglass aside.dg-rail .group button { color: rgb(255 255 255 / 0.85); }
