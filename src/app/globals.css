@@ -994,60 +994,62 @@ html.opti-faible .dg-veil, html.opti-total .dg-veil,
 html.opti-faible .dg-daytint, html.opti-total .dg-daytint { display: none !important; }
 html.opti-faible.dglass .dg-page, html.opti-total.dglass .dg-page { animation: none !important; }
 
-/* Interrupteur « Optimisation » en bas du menu (fusée). */
+/* Optimisation en bas du menu : fusée (menu fermé), 4 niveaux (menu ouvert). */
 html.dglass .dg-boost {
   position: relative;
-  margin-top: auto;
   margin-bottom: 10px;
-  height: 46px;
   border-radius: 16px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
   padding: 0 14px;
-  white-space: nowrap;
   overflow: hidden;
   color: rgb(var(--muted));
   border: 1px dashed rgb(255 255 255 / 0.14);
   transition: color 0.3s, border-color 0.3s, background 0.3s;
   flex-shrink: 0;
 }
-html.dglass .dg-boost svg { flex: none; }
-html.dglass .dg-boost span { opacity: 0; transition: opacity 0.35s; font-size: 14px; }
-html.dglass .dg-boost .dg-bsw {
-  margin-left: auto;
-  flex: none;
-  width: 34px;
-  height: 20px;
-  border-radius: 99px;
-  background: rgb(255 255 255 / 0.12);
-  position: relative;
+html.dglass .dg-boost-head {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+}
+html.dglass .dg-boost-head svg { flex: none; }
+html.dglass .dg-boost-head span { opacity: 0; transition: opacity 0.35s; font-size: 14px; }
+html.dglass .dg-boost-seg {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.05);
+  max-height: 0;
   opacity: 0;
-  transition: opacity 0.3s, background 0.3s;
+  margin-bottom: 0;
+  transition: max-height 0.4s cubic-bezier(.22, 1, .36, 1), opacity 0.3s, margin 0.3s;
 }
-html.dglass .dg-boost .dg-bsw::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #fff;
-  transition: left 0.3s;
+html.dglass .dg-boost-seg button {
+  height: 26px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgb(var(--muted));
+  white-space: nowrap;
+  transition: background 0.25s, color 0.25s;
 }
-html.dglass aside.dg-rail:hover .dg-boost span,
-html.dglass aside.dg-rail:hover .dg-boost .dg-bsw { opacity: 1; }
-html.dglass .dg-boost:hover { color: #fff; border-color: rgb(var(--brand-500) / 0.5); }
+html.dglass .dg-boost-seg button:hover { color: #fff; }
+html.dglass .dg-boost-seg button.sel { background: rgb(var(--brand-500) / 0.25); color: #fff; }
+html.dglass .dg-boost.on .dg-boost-seg button.sel { background: #f59e0b; color: #1a1205; }
+html.dglass aside.dg-rail:hover .dg-boost-head span { opacity: 1; }
+html.dglass aside.dg-rail:hover .dg-boost-seg { max-height: 40px; opacity: 1; margin-bottom: 10px; }
 html.dglass .dg-boost.on { color: #fbbf24; border-style: solid; border-color: #fbbf2466; background: #fbbf2414; }
-html.dglass .dg-boost.on .dg-bsw { background: #f59e0b; }
-html.dglass .dg-boost.on .dg-bsw::after { left: 17px; }
-html.dglass .dg-boost.on svg { animation: dg-liftoff 0.6s cubic-bezier(.22, 1, .36, 1); }
+html.dglass .dg-boost.on .dg-boost-head svg { animation: dg-liftoff 0.6s cubic-bezier(.22, 1, .36, 1); }
 @keyframes dg-liftoff { 40% { transform: translate(3px, -3px); } }
-/* L'interrupteur doit rester visible même en Optimisation (pour pouvoir la couper). */
+/* Reste utilisable même en Optimisation Totale (pour pouvoir la couper). */
 html.opti-total.dglass .dg-boost.on { background: #fbbf2414 !important; }
+html.opti-total.dglass .dg-boost-seg button.sel { background: #f59e0b !important; }
 @media (max-width: 767px) {
-  html.dglass .dg-boost span, html.dglass .dg-boost .dg-bsw { opacity: 1; }
+  html.dglass .dg-boost-head span { opacity: 1; }
+  html.dglass .dg-boost-seg { max-height: 40px; opacity: 1; margin-bottom: 10px; }
 }
 
 /* Menu ouvert : logo + « Arcadius » côte à côte, horloge en dessous (comme l'aperçu). */
