@@ -743,11 +743,8 @@ html.opti-faible.dglass .glass-strong { background: rgb(var(--bg-elevated-2) / 0
 /* 2. Mise en page : tout le contenu dans une même colonne centrée, le titre
       aligné avec les cartes (avant : titre à gauche, cartes au milieu). */
 @media (min-width: 768px) {
-  html.dglass main > .glass {
-    max-width: 1600px;
-    margin-left: auto;
-    margin-right: auto;
-  }
+  /* Le contenu remplit toute la largeur à côté du menu, comme l'aperçu. */
+  html.dglass main > .glass { max-width: none; }
   html.dglass main > .glass .max-w-6xl.mx-auto,
   html.dglass main > .glass .max-w-5xl.mx-auto { max-width: none; }
 }
@@ -953,6 +950,9 @@ html.dglass .card-hover:hover {
 html.opti-faible.dglass main .glass-strong,
 html.opti-total.dglass main .glass-strong { animation: none !important; }
 html.opti-faible.dglass .card-hover:hover { transform: translateY(-3px); }
+
+/* Décos du haut à droite collées au coin, comme l'aperçu. */
+html.dglass .tdeco-orn[style*="right"] { right: 26px !important; }
 
 /* ==========================================================================
    Flou (backdrop-filter) : la construction du site (Tailwind) supprime tout
