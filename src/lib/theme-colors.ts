@@ -70,7 +70,7 @@ function usableHsl(rgb: [number, number, number]) {
   const room = 1 - Math.abs(2 * l - 1);
   // Jamais plus saturé que la couleur choisie : seules les couleurs pâles sont adoucies.
   const sat = l === rawL ? s : Math.min(s, (chroma * 2.2) / room);
-  return { h, s: sat, l, grey: chroma < 0.04, chroma };
+  return { h, s: sat, l, grey: chroma < 0.025, chroma, s0: s, rawL };
 }
 
 // Teinte/saturation/luminosité dominantes (bleu) du logo source — sert de
@@ -94,14 +94,14 @@ export function logoHueRotationDeg(hex: string): number {
 export function logoFilter(hex: string): string {
   const rgb = hexToRgb(hex);
   if (!rgb) return "none";
-  const { h, s, l, grey } = usableHsl(rgb);
-  // Couleur sans teinte (blanc, gris, noir) : le bâtiment en fond passe en
-  // niveaux de gris. Sinon hue-rotate partait de la teinte "0" = rouge.
-  if (grey) return `grayscale(1) brightness(${Math.min(1.25, Math.max(0.6, l / LOGO_BASE_LIGHT)).toFixed(2)})`;
+  const { h, grey, chroma, s0 } = usableHsl(rgb);
+  // Couleur sans vraie teinte (blanc, gris, noir) : immeuble en niveaux de gris.
+  // Même calcul que l'aperçu « design 2027 » : on tourne la teinte d'origine
+  // (bleu) vers la couleur choisie, sans éclaircir l'immeuble.
+  if (grey || chroma < 0.06) return "grayscale(1)";
   const hueRotate = Math.round(((h - LOGO_BASE_HUE + 360) % 360));
-  const saturate = Math.min(3, Math.max(0.12, s / LOGO_BASE_SAT || 1));
-  const brightness = Math.min(1.35, Math.max(0.4, l / LOGO_BASE_LIGHT));
-  return `hue-rotate(${hueRotate}deg) saturate(${saturate.toFixed(2)}) brightness(${brightness.toFixed(2)})`;
+  const saturate = Math.max(0.35, Math.min(1.1, s0));
+  return `hue-rotate(${hueRotate}deg) saturate(${saturate.toFixed(2)})`;
 }
 
 export function paletteFromAccent(hex: string) {
@@ -109,12 +109,17 @@ export function paletteFromAccent(hex: string) {
   if (!rgb) return null;
   // Une couleur perso presque blanche (ou presque noire) rendait le site
   // illisible : texte blanc sur bouton blanc, titres en dégradé invisibles…
-  const { h, s, l, grey, chroma } = usableHsl(rgb);
+  const { h, s, l, grey, chroma, s0, rawL } = usableHsl(rgb);
   const base = hslToRgb(h, s, l);
 
   const clamp = (v: number) => Math.min(0.92, Math.max(0.08, v));
   const lighter = hslToRgb(h, s, clamp(l + 0.14));
-  const darker = hslToRgb(h, s, clamp(l - 0.16));
+  // Couleur claire (rose très pâle, bleu glacier…) : ses teintes secondaires
+  // (dégradés des boutons, halos, aurore) prennent une version plus profonde
+  // de la même couleur — rose très pâle → vieux rose — au lieu de virer au gris.
+  const ds = Math.min(s0, 0.45, chroma * 4);
+  const deep = rawL > 0.7 && !grey ? hslToRgb(h, ds, 0.68) : null;
+  const darker = rawL > 0.7 && !grey ? hslToRgb(h, ds, 0.56) : hslToRgb(h, s, clamp(l - 0.16));
 
   // Fonds des panneaux "glass"/"glass-strong" : même teinte que l'accent,
   // mais très sombre et peu saturée, pour que les fenêtres/cartes suivent
@@ -122,15 +127,17 @@ export function paletteFromAccent(hex: string) {
   // Fonds des cartes : teintés à proportion de la "force" de la couleur. Une
   // couleur pâle (rose très clair, bleu glacier…) donne des fonds presque
   // neutres au lieu d'un bordeaux ou d'un marine soutenu ; sans teinte → gris.
-  const bgSat = grey ? 0.06 : Math.min(0.35, Math.max(0.06, chroma * 2.5));
-  const bgElevated = hslToRgb(h, bgSat, 0.09);
-  const bgElevated2 = hslToRgb(h, Math.min(0.32, bgSat), 0.12);
+  // Presque sans teinte : cartes gris neutre (comme l'aperçu), sans reflet rouge.
+  const neutral = grey || chroma < 0.06;
+  const bgSat = Math.min(0.3, Math.max(0.04, chroma * 1.4));
+  const bgElevated = neutral ? [18, 18, 22] : hslToRgb(h, bgSat, 0.09);
+  const bgElevated2 = neutral ? [30, 30, 34] : hslToRgb(h, bgSat, 0.13);
 
   return {
     400: lighter.join(" "),
     500: base.join(" "),
     600: darker.join(" "),
-    glow: base.join(" "),
+    glow: (deep ?? base).join(" "),
     bgElevated: bgElevated.join(" "),
     bgElevated2: bgElevated2.join(" "),
     // Texte posé sur un bouton de la couleur d'accent : foncé si l'accent est clair.

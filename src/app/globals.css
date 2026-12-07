@@ -328,7 +328,7 @@ html.dglass thead th { position: sticky; top: 0; z-index: 2; background: rgb(var
 
 /* Écran du téléphone : le menu reste un tiroir opaque. */
 @media (max-width: 767px) {
-  html.dglass [class*="w-72"].glass { background: rgb(var(--bg-elevated)); backdrop-filter: none; }
+  html.dglass [class*="w-72"].glass { background: rgb(var(--bg-elevated)); }
 }
 
 /* =====================================================================
@@ -339,8 +339,6 @@ html.dglass thead th { position: sticky; top: 0; z-index: 2; background: rgb(var
 html.opti-faible *,
 html.opti-faible *::before,
 html.opti-faible *::after {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
 }
 html.opti-faible .tdeco-canvas,
 html.opti-faible .shooting-star,
@@ -356,8 +354,6 @@ html.opti-total *::before,
 html.opti-total *::after {
   animation: none !important;
   transition: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
   text-shadow: none !important;
 }
@@ -546,7 +542,7 @@ html.dglass button.w-28.h-28 {
 html.dglass .glass-strong h2 { letter-spacing: -0.01em; }
 
 /* Petits badges de grade/rôle. */
-html.dglass [class*="rounded-full"][class*="text-xs"][class*="border"] { backdrop-filter: none; }
+html.dglass [class*="rounded-full"][class*="text-xs"][class*="border"] { }
 
 /* Liens « > » des cartes : petite flèche qui avance au survol. */
 html.dglass a:hover > svg.lucide-chevron-right,
@@ -597,8 +593,6 @@ html.dglass main > .glass {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
 }
 html.dglass main > .glass::before,
 html.dglass main > .glass::after { display: none !important; }
@@ -735,19 +729,15 @@ html.dglass .glass-strong {
   background:
     radial-gradient(380px circle at var(--mx, -999px) var(--my, -999px), rgb(var(--brand-500) / 0.12), transparent 45%),
     linear-gradient(160deg, rgb(var(--bg-elevated-2) / 0.8), rgb(var(--bg-elevated) / 0.68));
-  backdrop-filter: blur(12px) saturate(130%);
-  -webkit-backdrop-filter: blur(12px) saturate(130%);
   border: 1px solid rgb(255 255 255 / 0.08);
   box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.09);
 }
 html.dglass .glass-strong .glass-strong {
   /* Petites cartes dans une carte (ex. Ma part / Prime / Grade) : pas de double flou. */
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
   background: rgb(255 255 255 / 0.035);
 }
 html.opti-faible.dglass .glass-strong,
-html.opti-total.dglass .glass-strong { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.opti-total.dglass .glass-strong { }
 html.opti-faible.dglass .glass-strong { background: rgb(var(--bg-elevated-2) / 0.92); }
 
 /* 2. Mise en page : tout le contenu dans une même colonne centrée, le titre
@@ -775,8 +765,6 @@ html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] {
   font-weight: 500;
   color: rgb(var(--foreground));
   background: rgb(var(--bg-elevated-2) / 0.55) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgb(255 255 255 / 0.08) !important;
   box-shadow: none;
   transition: transform 0.35s cubic-bezier(.22, 1, .36, 1), border-color 0.3s, box-shadow 0.35s, background 0.3s;
@@ -831,8 +819,6 @@ html.tdeco.dglass :is(.dg-stats1, .dg-stats2) > * { padding-top: 20px; }
    la carte perd son flou et son soulèvement le temps qu'elle est ouverte. */
 html.dglass .glass-strong:has(.fixed),
 html.dglass .card-hover:has(.fixed) {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
   transform: none !important;
 }
 
@@ -846,8 +832,6 @@ html.dglass .dg-page.glass {
   background: none !important;
   border: 0 !important;
   box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
   filter: none !important;
   animation: none !important;
 }
@@ -861,8 +845,6 @@ html.dglass .dg-page::after { content: none !important; display: none !important
     padding: 14px 12px !important;
     border-radius: 28px !important;
     background: rgb(var(--bg-elevated) / 0.55) !important;
-    backdrop-filter: blur(14px) saturate(130%);
-    -webkit-backdrop-filter: blur(14px) saturate(130%);
     border: 1px solid rgb(255 255 255 / 0.08) !important;
     box-shadow: 0 20px 60px -20px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.08) !important;
     gap: 4px !important;
@@ -935,4 +917,70 @@ html.dglass .dg-okbtn {
   font-size: 13px !important;
   font-weight: 700 !important;
   box-shadow: 0 10px 24px -10px rgb(var(--brand-500) / 0.8);
+}
+
+/* ==========================================================================
+   Glass — étape 9
+   ========================================================================== */
+
+/* 1. Tableaux : l'en-tête ne recouvre plus la neige du haut de la carte. */
+html.dglass thead th { position: static; background: transparent; }
+html.tdeco.dglass .glass-strong thead tr:first-child th { padding-top: 30px; }
+
+/* 2. Arrivée sur une page : les cartes montent une à une (comme l'aperçu). */
+@keyframes dg-rise {
+  from { opacity: 0; transform: translateY(26px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+html.dglass main .glass-strong,
+html.dglass main :is(a, button).glass.rounded-xl[class*="py-2.5"] {
+  animation: dg-rise 0.8s cubic-bezier(.22, 1, .36, 1) backwards;
+}
+html.dglass main :nth-child(2) > .glass-strong, html.dglass main .glass-strong:nth-child(2) { animation-delay: 70ms; }
+html.dglass main .glass-strong:nth-child(3) { animation-delay: 140ms; }
+html.dglass main .glass-strong:nth-child(4) { animation-delay: 210ms; }
+html.dglass main .glass-strong:nth-child(5) { animation-delay: 280ms; }
+html.dglass main .glass-strong:nth-child(6) { animation-delay: 350ms; }
+html.dglass main .glass-strong:nth-child(7) { animation-delay: 420ms; }
+html.dglass main .glass-strong:nth-child(n+8) { animation-delay: 490ms; }
+html.dglass main .glass-strong .glass-strong { animation: none; }
+
+/* 3. Survol : légère inclinaison 3D qui suit la souris (cartes moyennes). */
+html.dglass .card-hover:hover {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px);
+}
+
+html.opti-faible.dglass main .glass-strong,
+html.opti-total.dglass main .glass-strong { animation: none !important; }
+html.opti-faible.dglass .card-hover:hover { transform: translateY(-3px); }
+
+/* ==========================================================================
+   Flou (backdrop-filter) : la construction du site (Tailwind) supprime tout
+   backdrop-filter qui n'est pas dans un bloc @supports. On les regroupe donc
+   ici, dans le même ordre qu'avant.
+   ========================================================================== */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (max-width: 767px) {
+    html.dglass [class*="w-72"].glass { backdrop-filter: none; }
+  }
+  html.opti-faible *,
+html.opti-faible *::before,
+html.opti-faible *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  html.opti-total *,
+html.opti-total *::before,
+html.opti-total *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  html.dglass [class*="rounded-full"][class*="text-xs"][class*="border"] { backdrop-filter: none; }
+  html.dglass main > .glass { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  html.dglass .glass-strong { backdrop-filter: blur(12px) saturate(130%); -webkit-backdrop-filter: blur(12px) saturate(130%); }
+  html.dglass .glass-strong .glass-strong { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html.opti-faible.dglass .glass-strong,
+html.opti-total.dglass .glass-strong { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  html.dglass .glass-strong:has(.fixed),
+html.dglass .card-hover:has(.fixed) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  html.dglass .dg-page,
+html.dglass .dg-page.glass { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  @media (min-width: 768px) {
+    html.dglass aside.dg-rail { backdrop-filter: blur(14px) saturate(130%); -webkit-backdrop-filter: blur(14px) saturate(130%); }
+  }
 }

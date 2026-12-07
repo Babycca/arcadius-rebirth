@@ -1,6 +1,41 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+
+// Montants qui « défilent » jusqu'à leur valeur à l'arrivée sur une page,
+// comme dans l'aperçu. Chaque élément ne s'anime qu'une fois, et on
+// s'arrête net si le site change la valeur entre-temps.
+const COUNT_SEL = "main .dg-big, main .glass-strong p.text-lg, main .glass-strong p.text-2xl, main .glass-strong .text-2xl";
+const counted = new WeakSet<Element>();
+function animateNumbers() {
+  const root = document.documentElement;
+  if (!root.classList.contains("dglass") || root.classList.contains("opti-total")) return;
+  document.querySelectorAll(COUNT_SEL).forEach((el) => {
+    if (counted.has(el) || el.children.length > 0) return;
+    const final = el.textContent ?? "";
+    const m = final.match(/^([^\d]*?)(\d[\d\s\u00a0\u202f]*)$/);
+    if (!m) return;
+    const digits = m[2].replace(/\D/g, "");
+    const value = Number(digits);
+    if (!value || digits.length > 12) return;
+    counted.add(el);
+    const prefix = m[1];
+    const sep = (m[2].match(/[\s\u00a0\u202f]/) ?? ["\u202f"])[0];
+    const fmt = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+    const t0 = performance.now();
+    let last = "";
+    const step = (t: number) => {
+      if (last && el.textContent !== last) return; // valeur changée par le site : on laisse.
+      const k = Math.min(1, (t - t0) / 1100);
+      const e = 1 - Math.pow(1 - k, 4);
+      last = k < 1 ? prefix + fmt(Math.round(value * e)) : final;
+      el.textContent = last;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
 
 // Design Glass : lumière qui suit la souris, comme dans l'aperçu.
 //  - un halo doux sur le fond de la page, sous la souris ;
@@ -10,6 +45,13 @@ import { useEffect } from "react";
 // élément ajouté dans les cartes elles-mêmes). Un seul écouteur pour tout le
 // site ; ne fait rien tant que le design Glass n'est pas actif.
 export default function GlassEffects() {
+  const pathname = usePathname();
+  useEffect(() => {
+    // Les données arrivent parfois un peu après la page : quelques passages.
+    const timers = [60, 450, 1200, 2500].map((d) => setTimeout(animateNumbers, d));
+    return () => timers.forEach(clearTimeout);
+  }, [pathname]);
+
   useEffect(() => {
     const spot = document.createElement("div");
     spot.className = "dg-spot";
@@ -41,6 +83,13 @@ export default function GlassEffects() {
       light.style.setProperty("--lx", `${x - r.left}px`);
       light.style.setProperty("--ly", `${y - r.top}px`);
       light.classList.add("on");
+      // Petite inclinaison 3D sur les cartes de taille moyenne (pas les grands panneaux).
+      if (r.height < 260 && r.width < 700 && !target.matches(".glass")) {
+        const px = (x - r.left) / r.width - 0.5;
+        const py = (y - r.top) / r.height - 0.5;
+        target.style.setProperty("--rx", `${(-py * 5).toFixed(2)}deg`);
+        target.style.setProperty("--ry", `${(px * 6).toFixed(2)}deg`);
+      }
       // Ancien reflet dans le fond de la carte (en %, juste même avec le zoom).
       target.style.setProperty("--mx", `${((x - r.left) / r.width) * 100}%`);
       target.style.setProperty("--my", `${((y - r.top) / r.height) * 100}%`);
@@ -52,7 +101,12 @@ export default function GlassEffects() {
       if (!document.documentElement.classList.contains("dglass")) return;
       x = e.clientX;
       y = e.clientY;
-      target = (e.target as Element | null)?.closest?.(".card-hover") as HTMLElement | null;
+      const next = (e.target as Element | null)?.closest?.(".card-hover") as HTMLElement | null;
+      if (target && target !== next) {
+        target.style.removeProperty("--rx");
+        target.style.removeProperty("--ry");
+      }
+      target = next;
       schedule();
     }
     function onLeave() {
