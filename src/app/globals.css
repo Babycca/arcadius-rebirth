@@ -77,9 +77,6 @@ body {
   will-change: backdrop-filter;
   transform: translateZ(0);
 }
-@supports (-webkit-backdrop-filter: blur(1px)) {
-  .glass-popover { -webkit-backdrop-filter: var(--blur); }
-}
 @supports (backdrop-filter: blur(1px)) {
   .glass-popover { backdrop-filter: var(--blur); }
 }
@@ -1095,33 +1092,45 @@ html.dglass .ambient-bg {
     radial-gradient(40vw circle at 45% 105%, rgb(var(--brand-600) / 0.2), transparent 62%);
 }
 
+/* Marges de page comme l'aperçu : même espace à gauche (après le menu) et à
+   droite, titre bien dégagé de la guirlande. */
+@media (min-width: 768px) {
+  html.dglass main { padding-top: 0 !important; padding-right: 0 !important; padding-bottom: 0 !important; }
+  html.dglass main > .dg-page { padding: 64px 32px 48px 32px !important; }
+}
+
+/* Logo du menu : toujours carré (il était écrasé en largeur dans le menu fermé). */
+html.dglass aside.dg-rail .dg-brand > .tdeco-logo { width: 80px; min-width: 80px; }
+html.dglass aside.dg-rail .dg-brand img { width: 80px !important; height: 80px !important; max-width: none !important; }
+
 /* ==========================================================================
-   Flou (backdrop-filter) : la construction du site (Tailwind) supprime tout
-   backdrop-filter qui n'est pas dans un bloc @supports. On les regroupe donc
+   Flou (backdrop-filter) : la construction du site (Tailwind) vide les règles
+   qui ont à la fois backdrop-filter ET -webkit-backdrop-filter. On n'écrit
+   donc que backdrop-filter (le préfixe est ajouté automatiquement). On les regroupe donc
    ici, dans le même ordre qu'avant.
    ========================================================================== */
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports (backdrop-filter: blur(1px)) {
   @media (max-width: 767px) {
     html.dglass [class*="w-72"].glass { backdrop-filter: none; }
   }
   html.opti-faible *,
 html.opti-faible *::before,
-html.opti-faible *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.opti-faible *::after { backdrop-filter: none !important;}
   html.opti-total *,
 html.opti-total *::before,
-html.opti-total *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.opti-total *::after { backdrop-filter: none !important;}
   html.dglass [class*="rounded-full"][class*="text-xs"][class*="border"] { backdrop-filter: none; }
-  html.dglass main > .glass { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-  html.dglass .glass-strong { backdrop-filter: blur(12px) saturate(130%); -webkit-backdrop-filter: blur(12px) saturate(130%); }
-  html.dglass .glass-strong .glass-strong { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html.dglass main > .glass { backdrop-filter: none !important;}
+  html.dglass .glass-strong { backdrop-filter: blur(12px) saturate(130%);}
+  html.dglass .glass-strong .glass-strong { backdrop-filter: none;}
   html.opti-faible.dglass .glass-strong,
-html.opti-total.dglass .glass-strong { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-  html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+html.opti-total.dglass .glass-strong { backdrop-filter: none !important;}
+  html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] { backdrop-filter: blur(14px);}
   html.dglass .glass-strong:has(.fixed),
-html.dglass .card-hover:has(.fixed) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.dglass .card-hover:has(.fixed) { backdrop-filter: none !important;}
   html.dglass .dg-page,
-html.dglass .dg-page.glass { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.dglass .dg-page.glass { backdrop-filter: none !important;}
   @media (min-width: 768px) {
-    html.dglass aside.dg-rail { backdrop-filter: blur(14px) saturate(130%); -webkit-backdrop-filter: blur(14px) saturate(130%); }
+    html.dglass aside.dg-rail { backdrop-filter: blur(14px) saturate(130%);}
   }
 }
