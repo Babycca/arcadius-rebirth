@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import UserAvatar from "./UserAvatar";
 
-type OnlineAgent = { id: string; name: string; avatarUrl: string | null; grade: string; page?: string | null };
+type OnlineAgent = { id: string; name: string; avatarUrl: string | null; grade: string; idle?: boolean; page?: string | null };
 
 const PANEL_WIDTH = 256; // w-64 (la page de chacun s'affiche pour les admins)
 
@@ -94,19 +94,39 @@ export default function PresenceIndicator({ variant = "top" }: { variant?: "top"
               ) : (
                 <div className="max-h-56 overflow-y-auto py-1">
                   {agents.map((a) => (
-                    <div key={a.id} className="flex items-center gap-2 px-3 py-1.5 hover:bg-white/[0.04]">
-                      <span className="w-5 h-5 rounded-full bg-[rgb(var(--brand-500)/0.18)] text-[rgb(var(--brand-400))] flex items-center justify-center text-[10px] font-medium overflow-hidden shrink-0">
-                        {a.avatarUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={a.avatarUrl} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          a.name[0]
+                    <div key={a.id} className="flex items-center gap-2.5 px-3 py-1.5 hover:bg-white/[0.04]">
+                      <span className="relative shrink-0">
+                        <span
+                          className={`w-6 h-6 rounded-full bg-[rgb(var(--brand-500)/0.18)] text-[rgb(var(--brand-400))] flex items-center justify-center text-[10px] font-medium overflow-hidden ${
+                            a.idle ? "opacity-70" : ""
+                          }`}
+                        >
+                          {a.avatarUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={a.avatarUrl} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            a.name[0]
+                          )}
+                        </span>
+                        {/* Point vert = actif, jaune = inactif (zZz). */}
+                        <span
+                          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[rgb(var(--bg-elevated))] ${
+                            a.idle ? "bg-amber-400 presence-idle-dot" : "bg-[rgb(var(--success))]"
+                          }`}
+                        />
+                        {a.idle && (
+                          <span className="presence-zzz" aria-label="Inactif">
+                            <i>z</i>
+                            <i>Z</i>
+                            <i>z</i>
+                          </span>
                         )}
                       </span>
-                      <p className="text-xs truncate flex-1">{a.name}</p>
-                      {a.page && (
-                        <span className="text-[10px] text-[rgb(var(--muted))] truncate max-w-[45%] text-right">{a.page}</span>
-                      )}
+                      <span className="flex-1 min-w-0">
+                        <span className={`block text-xs truncate ${a.idle ? "text-[rgb(var(--muted))]" : ""}`}>{a.name}</span>
+                        {a.page && <span className="block text-[10px] text-[rgb(var(--muted))] truncate">{a.page}</span>}
+                      </span>
+                      {a.idle && <span className="text-[10px] text-amber-300/80 shrink-0">inactif</span>}
                     </div>
                   ))}
                 </div>

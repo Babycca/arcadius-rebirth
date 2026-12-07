@@ -1247,6 +1247,35 @@ html.dglass .dg-page:has(.max-w-4xl.mx-auto):not(:has(.max-w-6xl)) > * {
   margin-right: auto;
 }
 
+/* Liste « En ligne » : agent inactif → petit « zZz » qui s'envole à côté de
+   la photo (les deux designs). */
+.presence-zzz {
+  position: absolute;
+  left: 18px;
+  top: -10px;
+  pointer-events: none;
+  font-size: 9px;
+  font-weight: 700;
+  color: #fcd34d;
+  line-height: 1;
+}
+.presence-zzz i {
+  position: absolute;
+  font-style: normal;
+  opacity: 0;
+  animation: presence-zzz 2.4s ease-in-out infinite;
+}
+.presence-zzz i:nth-child(2) { animation-delay: 0.8s; font-size: 11px; }
+.presence-zzz i:nth-child(3) { animation-delay: 1.6s; font-size: 8px; }
+@keyframes presence-zzz {
+  0% { opacity: 0; transform: translate(0, 6px) rotate(-10deg); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(10px, -10px) rotate(10deg); }
+}
+.presence-idle-dot { box-shadow: 0 0 6px rgb(251 191 36 / 0.8); }
+html.opti-total .presence-zzz i { animation: none; opacity: 1; }
+html.opti-total .presence-zzz i:nth-child(n+2) { display: none; }
+
 /* ==========================================================================
    Performance du flou
    Le flou d'une carte est recalculé à chaque fois que ce qu'il y a DERRIÈRE

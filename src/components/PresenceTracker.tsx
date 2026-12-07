@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
+import { usePathname } from "next/navigation";
 
 const PING_INTERVAL_MS = 2 * 60 * 1000;
-// Au-delà de ce délai sans souris/clavier, on considère la personne absente
-// et on arrête de pinger.
+// Au-delà de ce délai sans souris/clavier (ou onglet caché), la personne est
+// « inactive » : elle reste dans la liste avec un point jaune et « zZz ».
 const IDLE_AFTER_MS = 5 * 60 * 1000;
+// Pendant l'inactivité, un ping plus espacé (ménage la base de données)…
+const IDLE_PING_MS = 4 * 60 * 1000;
+// …et au-delà de 30 min d'inactivité, on arrête : la personne sort de la liste.
+const GONE_AFTER_MS = 30 * 60 * 1000;
 
 // Ping discret qui alimente Agent.lastSeenAt (liste "en ligne" de
 // PresenceIndicator). On ne pinge QUE si l'onglet est affiché et que la
@@ -14,16 +19,30 @@ const IDLE_AFTER_MS = 5 * 60 * 1000;
 // jamais s'endormir et consomme ses heures de calcul pour rien.
 export default function PresenceTracker() {
   const { status } = useSession();
+  const pathname = usePathname();
+  const pathRef = useRef(pathname);
+  const lastPingRef = useRef(0);
+  const pingRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (status !== "authenticated") return;
     let lastActivity = Date.now();
     let lastPing = 0;
+    let sentIdle = false;
     let reloadBaseline: string | null = null;
 
+    function idleNow() {
+      return document.visibilityState !== "visible" || Date.now() - lastActivity >= IDLE_AFTER_MS;
+    }
     function ping() {
       lastPing = Date.now();
-      fetch("/api/presence/ping", { method: "POST" })
+      lastPingRef.current = lastPing;
+      sentIdle = idleNow();
+      fetch("/api/presence/ping", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: pathRef.current, idle: sentIdle }),
+      })
         .then((res) => (res.ok ? res.json() : null))
         .then((d: { reload?: string } | null) => {
           if (typeof d?.reload !== "string") return;
@@ -34,14 +53,10 @@ export default function PresenceTracker() {
         })
         .catch(() => {});
     }
-    function isActive() {
-      return document.visibilityState === "visible" && Date.now() - lastActivity < IDLE_AFTER_MS;
-    }
     function onActivity() {
-      const wasIdle = Date.now() - lastActivity >= IDLE_AFTER_MS;
       lastActivity = Date.now();
       // Retour après une absence : on signale tout de suite qu'on est là.
-      if (wasIdle && document.visibilityState === "visible" && Date.now() - lastPing > 30 * 1000) ping();
+      if (sentIdle && document.visibilityState === "visible" && Date.now() - lastPing > 5 * 1000) ping();
     }
     function onVisibility() {
       if (document.visibilityState === "visible") onActivity();
@@ -51,17 +66,32 @@ export default function PresenceTracker() {
     events.forEach((e) => window.addEventListener(e, onActivity, { passive: true }));
     document.addEventListener("visibilitychange", onVisibility);
 
+    pingRef.current = ping;
     if (document.visibilityState === "visible") ping();
+    // Vérifie toutes les 30 s : passage en inactif (ping tout de suite pour
+    // afficher le point jaune), pings réguliers, arrêt après 30 min.
     const id = setInterval(() => {
-      if (isActive()) ping();
-    }, PING_INTERVAL_MS);
+      const idle = idleNow();
+      const since = Date.now() - lastPing;
+      if (idle && Date.now() - lastActivity > GONE_AFTER_MS) return;
+      if (idle !== sentIdle) ping();
+      else if (since >= (idle ? IDLE_PING_MS : PING_INTERVAL_MS)) ping();
+    }, 30 * 1000);
 
     return () => {
       clearInterval(id);
       events.forEach((e) => window.removeEventListener(e, onActivity));
       document.removeEventListener("visibilitychange", onVisibility);
+      pingRef.current = null;
     };
   }, [status]);
+
+  // Changement de page : on met à jour la page affichée aux admins, sans
+  // pinger plus d'une fois toutes les 20 s (ménage la base de données).
+  useEffect(() => {
+    pathRef.current = pathname;
+    if (pingRef.current && document.visibilityState === "visible" && Date.now() - lastPingRef.current > 20 * 1000) pingRef.current();
+  }, [pathname]);
 
   return null;
 }
