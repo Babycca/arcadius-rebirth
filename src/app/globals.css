@@ -385,7 +385,8 @@ html.dglass .og-avatar { display: none; }
     margin: 0;
     width: 76px;
     padding: 14px 10px;
-    z-index: 55;
+    z-index: 59;
+    scrollbar-width: none;
     overflow-x: hidden;
     transition: width 0.45s cubic-bezier(.22, 1, .36, 1), box-shadow 0.3s;
   }
@@ -408,6 +409,10 @@ html.dglass .og-avatar { display: none; }
   html.dglass aside.dg-rail:not(:hover) .dg-handle,
   html.dglass aside.dg-rail:not(:hover) .dg-foot > :not(.presence-menu):not(a) { display: none; }
   html.dglass aside.dg-rail a { white-space: nowrap; }
+  html.dglass aside.dg-rail::-webkit-scrollbar { display: none; }
+  /* Les icônes ne doivent jamais rétrécir ; textes masqués quand le menu est fermé. */
+  html.dglass aside.dg-rail a svg { flex-shrink: 0; }
+  html.dglass aside.dg-rail:not(:hover) a { font-size: 0; }
 
   /* Logo plus petit quand le menu est fermé. */
   html.dglass aside.dg-rail .dg-brand { padding-bottom: 12px; }
