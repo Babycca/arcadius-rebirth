@@ -15,3 +15,10 @@ export function parseDesignMode(v: unknown): DesignMode {
 export function glassActive(design: SiteDesign, mode: DesignMode, isAdmin: boolean) {
   return design === "glass" && (mode === "on" || (mode === "admins" && isAdmin));
 }
+
+// Choix personnel d'un agent (Mon profil › Optimisation) : garder l'ancien
+// design (OG) pour lui seul, même quand le Glass est activé pour lui.
+export const designPersoKey = (userId: string) => `design-perso:${userId}`;
+export function parsePersoDesign(v: unknown): SiteDesign {
+  return v === "og" ? "og" : "glass";
+}

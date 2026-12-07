@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, ReceiptText } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import ClientNameInput from "@/components/ClientNameInput";
+import { confettiFrom, highlightWhenShown, shake } from "@/lib/glass-fx";
 
 function todayInputValue() {
   return new Date().toISOString().slice(0, 10);
@@ -13,6 +15,8 @@ function todayInputValue() {
 // ventes", pour ne pas avoir à y naviguer juste pour noter une vente.
 export default function DashboardQuickAddSale() {
   const toast = useToast();
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const [date, setDate] = useState(todayInputValue());
   const [houseNumber, setHouseNumber] = useState("");
   const [priceAmount, setPriceAmount] = useState("");
@@ -24,6 +28,14 @@ export default function DashboardQuickAddSale() {
     e.preventDefault();
     if (!houseNumber.trim() || !priceAmount || !clientName.trim() || !clientPhone.trim()) {
       toast("Numéro d'habitation, prix, client et téléphone sont requis.", "error");
+      // Design Glass : les champs vides tremblent.
+      const f = formRef.current;
+      if (f) {
+        if (!houseNumber.trim()) shake(f.querySelector('input[placeholder="N° d\'habitation"]'));
+        if (!priceAmount) shake(f.querySelector('input[placeholder="Prix ($)"]'));
+        if (!clientName.trim()) shake(f.querySelector('input[placeholder="Identité du client"]'));
+        if (!clientPhone.trim()) shake(f.querySelector('input[placeholder="Téléphone"]'));
+      }
       return;
     }
     setSaving(true);
@@ -44,7 +56,12 @@ export default function DashboardQuickAddSale() {
       toast(body?.error ?? "Impossible d'enregistrer cette vente.", "error");
       return;
     }
-    toast("Vente ajoutée.");
+    toast("Vente ajoutée 🎉");
+    // Design Glass : confettis, puis la vente apparaît (mise en valeur) dans
+    // « Dernières ventes » et les montants du tableau de bord se mettent à jour.
+    confettiFrom(formRef.current?.querySelector(".dg-cta") ?? null);
+    highlightWhenShown(`Habitation #${houseNumber.trim()}`);
+    router.refresh();
     setHouseNumber("");
     setPriceAmount("");
     setClientName("");
@@ -53,7 +70,7 @@ export default function DashboardQuickAddSale() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="card-hover glass-strong rounded-xl p-5 border border-transparent">
+    <form ref={formRef} onSubmit={handleSubmit} noValidate className="card-hover glass-strong rounded-xl p-5 border border-transparent">
       <div className="flex items-center justify-between gap-3 mb-4">
         <h2 className="font-medium flex items-center gap-2">
           <ReceiptText size={15} className="text-[rgb(var(--brand-400))]" />

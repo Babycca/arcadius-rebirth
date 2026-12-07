@@ -1106,6 +1106,148 @@ html.dglass aside.dg-rail .dg-brand > .tdeco-logo { width: 80px; min-width: 80px
 html.dglass aside.dg-rail .dg-brand img { width: 80px !important; height: 80px !important; max-width: none !important; }
 
 /* ==========================================================================
+   Glass — effets quand on fait une action (comme l'aperçu)
+   ========================================================================== */
+/* Confettis (enregistrer une vente…). */
+.dg-confetti {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+}
+/* Champ mal rempli : il tremble et se borde de rouge un instant. */
+@keyframes dg-shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-6px); }
+  40%, 60% { transform: translateX(6px); }
+}
+html.dglass .dg-bad {
+  animation: dg-shake 0.5s;
+  border-color: rgb(239 68 68 / 0.8) !important;
+  box-shadow: 0 0 0 4px rgb(239 68 68 / 0.15) !important;
+}
+/* Nouvelle ligne (vente ajoutée) : glisse en place et brille un instant. */
+@keyframes dg-rownew {
+  from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+html.dglass .dg-new {
+  animation: dg-rownew 0.6s cubic-bezier(.22, 1, .36, 1);
+  background: rgb(var(--brand-500) / 0.12) !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--brand-500) / 0.4), 0 0 30px -8px rgb(var(--brand-500) / 0.6);
+  transition: background 1.2s, box-shadow 1.2s;
+}
+/* Notifications en bas à droite : pilule sombre avec la coche dans un rond. */
+html.dglass .fixed.bottom-4.right-4 > .glass-popover {
+  border-radius: 16px;
+  padding: 12px 16px;
+  background: rgb(var(--bg-elevated) / 0.94);
+  box-shadow: 0 20px 40px -10px #000;
+  animation: dg-toastin 0.5s cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes dg-toastin { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+html.dglass .fixed.bottom-4.right-4 > .glass-popover > svg:first-child {
+  box-sizing: content-box;
+  padding: 3px;
+  border-radius: 50%;
+  color: #04150a !important;
+  background: #22c55e;
+  width: 14px;
+  height: 14px;
+}
+html.dglass .fixed.bottom-4.right-4 > .glass-popover > svg.text-\[rgb\(var\(--danger\)\)\]:first-child { background: #ef4444; color: #fff !important; }
+
+/* ==========================================================================
+   Glass — petites animations (bulle « Copié », interrupteurs, fenêtres,
+   point « en ligne », horloge, icônes du menu, montants négatifs…)
+   ========================================================================== */
+.dg-bubble {
+  position: fixed;
+  z-index: 6000;
+  pointer-events: none;
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #04150a;
+  background: #22c55e;
+  box-shadow: 0 8px 20px -6px rgb(34 197 94 / 0.7);
+  white-space: nowrap;
+}
+/* Champ enregistré : clignote en vert une fois. */
+@keyframes dg-saved {
+  0% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0); border-color: rgb(34 197 94 / 0.9); }
+  30% { box-shadow: 0 0 0 5px rgb(34 197 94 / 0.25); border-color: rgb(34 197 94 / 0.9); }
+  100% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0); }
+}
+html.dglass:not(.opti-faible):not(.opti-total) .dg-saved { animation: dg-saved 1.3s ease; }
+
+/* Interrupteurs : le rond rebondit et s'illumine. */
+html.dglass:not(.opti-faible):not(.opti-total) button > span[class*="translate-x-"] {
+  transition: transform 0.45s cubic-bezier(.34, 1.56, .64, 1) !important;
+}
+html.dglass:not(.opti-faible):not(.opti-total) button:has(> span.translate-x-4),
+html.dglass:not(.opti-faible):not(.opti-total) button:has(> span.translate-x-5) {
+  box-shadow: 0 0 14px -2px rgb(var(--brand-500) / 0.7);
+}
+
+/* Fenêtres : s'ouvrent en zoom doux (la fermeture est gérée par GlassActions). */
+@keyframes dg-ovl-in { from { opacity: 0; } }
+@keyframes dg-modal-in { from { opacity: 0; transform: translateY(10px) scale(0.94); } }
+@keyframes dg-ovl-out { to { opacity: 0; } }
+@keyframes dg-modal-out { to { opacity: 0; transform: scale(0.96); } }
+html.dglass:not(.opti-faible):not(.opti-total) .fixed.inset-0.flex.items-center.justify-center { animation: dg-ovl-in 0.25s ease; }
+html.dglass:not(.opti-faible):not(.opti-total) .fixed.inset-0.flex.items-center.justify-center > * { animation: dg-modal-in 0.35s cubic-bezier(.22, 1, .36, 1); }
+.fixed.inset-0.flex.items-center.justify-center.dg-closing { animation: dg-ovl-out 0.25s ease forwards; }
+.fixed.inset-0.flex.items-center.justify-center.dg-closing > * { animation: dg-modal-out 0.25s ease forwards; }
+
+/* Flèches des sections pliables : tournent en douceur. */
+html.dglass svg.lucide-chevron-down, html.dglass svg.lucide-chevron-right { transition: transform 0.3s cubic-bezier(.22, 1, .36, 1); }
+
+/* Point « en ligne » : légère pulsation verte. */
+@keyframes dg-online {
+  0% { box-shadow: 0 0 0 0 rgb(var(--success) / 0.7); }
+  70% { box-shadow: 0 0 0 6px rgb(var(--success) / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(var(--success) / 0); }
+}
+html.dglass:not(.opti-faible):not(.opti-total) span.rounded-full.bg-\[rgb\(var\(--success\)\)\] { animation: dg-online 2s ease-out infinite; }
+
+/* Horloge du menu : le chiffre qui change défile vers le haut. */
+.dg-clock { display: inline-flex; font-variant-numeric: tabular-nums; }
+.dg-digit { display: inline-block; }
+@keyframes dg-roll { from { transform: translateY(60%); opacity: 0; } }
+html.dglass:not(.opti-faible):not(.opti-total) .dg-digit { animation: dg-roll 0.35s cubic-bezier(.22, 1, .36, 1); }
+
+/* Icônes du menu : petit mouvement au survol. */
+@keyframes dg-hop { 40% { transform: translateY(-4px); } }
+@keyframes dg-turn { to { transform: rotate(60deg); } }
+@keyframes dg-wiggle { 25% { transform: rotate(-12deg); } 75% { transform: rotate(10deg); } }
+html.dglass:not(.opti-faible):not(.opti-total) aside.dg-rail a:hover svg { animation: dg-wiggle 0.5s ease; }
+html.dglass:not(.opti-faible):not(.opti-total) aside.dg-rail a:hover svg.lucide-house,
+html.dglass:not(.opti-faible):not(.opti-total) aside.dg-rail a:hover svg.lucide-home { animation: dg-hop 0.45s ease; }
+html.dglass:not(.opti-faible):not(.opti-total) aside.dg-rail a:hover svg.lucide-settings { animation: dg-turn 0.6s cubic-bezier(.22, 1, .36, 1); }
+
+/* Comptabilité : les montants négatifs battent en rouge à l'arrivée. */
+@keyframes dg-neg {
+  50% { text-shadow: 0 0 14px rgb(var(--danger) / 0.9); transform: scale(1.04); }
+}
+html.dglass:not(.opti-faible):not(.opti-total) main :is(.dg-stats1, .dg-stats2) p.text-\[rgb\(var\(--danger\)\)\] {
+  transform-origin: left center;
+  animation: dg-neg 0.9s ease 0.7s 2;
+}
+
+/* Pages au contenu centré (Formulaires, Prix fixe…) : le titre et le
+   bandeau « Mode édition » se placent dans la même colonne centrée que la liste. */
+html.dglass .dg-page:has(.max-w-4xl.mx-auto):not(:has(.max-w-6xl)) > * {
+  max-width: 56rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ==========================================================================
    Performance du flou
    Le flou d'une carte est recalculé à chaque fois que ce qu'il y a DERRIÈRE
    bouge. On garde donc derrière les cartes un fond immobile :

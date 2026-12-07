@@ -12,8 +12,9 @@ import { ToastProvider } from "@/components/ToastProvider";
 import { authOptions } from "@/lib/auth";
 import { paletteFromAccent, logoFilter } from "@/lib/theme-colors";
 import { prisma } from "@/lib/prisma";
-import { DESIGN_KEY, DESIGN_MODE_KEY, parseDesign, parseDesignMode, glassActive } from "@/lib/design-settings";
+import { DESIGN_KEY, DESIGN_MODE_KEY, parseDesign, parseDesignMode, glassActive, designPersoKey, parsePersoDesign } from "@/lib/design-settings";
 import GlassEffects from "@/components/GlassEffects";
+import GlassActions from "@/components/GlassActions";
 import { optiKey, parseOpti, optiClass as optiClassFor } from "@/lib/optimisation";
 import { sizeKey, parseSize, SIZE_ZOOM } from "@/lib/display-size";
 
@@ -53,14 +54,17 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // l'ancien design au chargement. Une seule petite requête par chargement.
   // Même requête : niveau d'optimisation choisi par l'agent dans son profil.
   let glass = false;
+  let glassAvail = false;
   let opti = "aucune";
   let zoom = SIZE_ZOOM.normale;
   if (session?.user) {
     const { role, id } = session.user as { role?: string; id?: string };
-    const keys = [DESIGN_KEY, DESIGN_MODE_KEY, ...(id ? [optiKey(id), sizeKey(id)] : [])];
+    const keys = [DESIGN_KEY, DESIGN_MODE_KEY, ...(id ? [optiKey(id), sizeKey(id), designPersoKey(id)] : [])];
     const rows = await prisma.appSetting.findMany({ where: { key: { in: keys } } }).catch(() => []);
     const get = (k: string) => rows.find((r) => r.key === k)?.value;
-    glass = glassActive(parseDesign(get(DESIGN_KEY)), parseDesignMode(get(DESIGN_MODE_KEY)), role === "ADMIN" || role === "SUPER_ADMIN");
+    glassAvail = glassActive(parseDesign(get(DESIGN_KEY)), parseDesignMode(get(DESIGN_MODE_KEY)), role === "ADMIN" || role === "SUPER_ADMIN");
+    // L'agent peut garder l'ancien design pour lui seul (Mon profil).
+    glass = glassAvail && (!id || parsePersoDesign(get(designPersoKey(id))) === "glass");
     if (id) opti = parseOpti(get(optiKey(id)));
     if (id) zoom = SIZE_ZOOM[parseSize(get(sizeKey(id)))];
   }
@@ -72,6 +76,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang="fr"
       className={`${geistSans.variable} ${geistMono.variable} ${syne.variable} h-full antialiased dark${glass ? " dglass" : ""}${optiClass}`}
       style={{ "--dg-zoom": String(zoom) } as import("react").CSSProperties}
+      data-dg-avail={glassAvail ? "1" : undefined}
     >
       <head>
         {/* Police des titres du design Glass (chargée par le navigateur, pas pendant la construction du site). */}
@@ -93,6 +98,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <BackgroundScene />
           <PresenceTracker />
           <GlassEffects />
+          <GlassActions />
           <SeasonalTheme />
           <DialogProvider>
             <ToastProvider>{children}</ToastProvider>

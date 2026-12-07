@@ -25,6 +25,8 @@ function ItemRow({
   editingItem,
   editContent,
   setEditContent,
+  editPrice,
+  setEditPrice,
   onCopy,
   onStartEdit,
   onSaveEdit,
@@ -40,6 +42,8 @@ function ItemRow({
   editingItem: { groupId: string; id: string } | null;
   editContent: string;
   setEditContent: (v: string) => void;
+  editPrice: string;
+  setEditPrice: (v: string) => void;
   onCopy: (id: string, content: string) => void;
   onStartEdit: (groupId: string, item: Item) => void;
   onSaveEdit: (groupId: string, id: string) => void;
@@ -71,6 +75,15 @@ function ItemRow({
             className="glass rounded-lg px-2 py-1 text-sm flex-1 outline-none"
             rows={2}
           />
+          {showPrice && (
+            <input
+              value={editPrice}
+              onChange={(e) => setEditPrice(e.target.value)}
+              placeholder="Prix"
+              type="number"
+              className="glass rounded-lg px-2 py-1 text-sm w-28 outline-none self-start"
+            />
+          )}
           <button onClick={() => onSaveEdit(groupId, item.id)} className="text-xs text-[rgb(var(--brand-400))] shrink-0">
             OK
           </button>
@@ -155,6 +168,9 @@ export default function TextDepliantsClient({
   const [itemPrice, setItemPrice] = useState("");
   const [editingItem, setEditingItem] = useState<{ groupId: string; id: string } | null>(null);
   const [editContent, setEditContent] = useState("");
+  const [editPrice, setEditPrice] = useState("");
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const toast = useToast();
@@ -230,13 +246,19 @@ export default function TextDepliantsClient({
     const res = await fetch(`/api/text-items/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: editContent }),
+      body: JSON.stringify(showPrice ? { content: editContent, price: editPrice } : { content: editContent }),
     });
     if (res.ok) {
+      const price = editPrice !== "" ? Number(editPrice) : null;
       setGroups((gs) =>
         gs.map((g) =>
           g.id === groupId
-            ? { ...g, items: g.items.map((it) => (it.id === id ? { ...it, content: editContent } : it)) }
+            ? {
+                ...g,
+                items: g.items.map((it) =>
+                  it.id === id ? { ...it, content: editContent, ...(showPrice ? { price } : {}) } : it
+                ),
+              }
             : g
         )
       );
@@ -252,6 +274,30 @@ export default function TextDepliantsClient({
   function startEdit(groupId: string, item: Item) {
     setEditingItem({ groupId, id: item.id });
     setEditContent(item.content);
+    setEditPrice(item.price != null ? String(item.price) : "");
+  }
+
+  // Renommer un dépliant (crayon à côté de son nom, en mode édition).
+  function startRename(group: Group) {
+    setRenamingId(group.id);
+    setRenameValue(group.name);
+  }
+  async function saveRename(id: string) {
+    const name = renameValue.trim();
+    setRenamingId(null);
+    if (!name) return;
+    const prev = groups.find((g) => g.id === id)?.name;
+    if (name === prev) return;
+    setGroups((gs) => gs.map((g) => (g.id === id ? { ...g, name } : g)));
+    const res = await fetch(`/api/text-groups/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      setGroups((gs) => gs.map((g) => (g.id === id ? { ...g, name: prev ?? g.name } : g)));
+      toast("Impossible de renommer le dépliant.", "error");
+    }
   }
 
   async function handleGroupDragEnd(e: DragEndEvent) {
@@ -334,6 +380,14 @@ export default function TextDepliantsClient({
                   editingItem={editingItem}
                   editContent={editContent}
                   setEditContent={setEditContent}
+                  editPrice={editPrice}
+                  setEditPrice={setEditPrice}
+                  renaming={renamingId === group.id}
+                  renameValue={renameValue}
+                  setRenameValue={setRenameValue}
+                  onStartRename={startRename}
+                  onSaveRename={saveRename}
+                  onCancelRename={() => setRenamingId(null)}
                   onCopy={copyContent}
                   onStartEdit={startEdit}
                   onSaveEdit={saveItem}
@@ -370,6 +424,14 @@ function GroupRow({
   editingItem,
   editContent,
   setEditContent,
+  editPrice,
+  setEditPrice,
+  renaming,
+  renameValue,
+  setRenameValue,
+  onStartRename,
+  onSaveRename,
+  onCancelRename,
   onCopy,
   onStartEdit,
   onSaveEdit,
@@ -396,6 +458,14 @@ function GroupRow({
   editingItem: { groupId: string; id: string } | null;
   editContent: string;
   setEditContent: (v: string) => void;
+  editPrice: string;
+  setEditPrice: (v: string) => void;
+  renaming: boolean;
+  renameValue: string;
+  setRenameValue: (v: string) => void;
+  onStartRename: (group: Group) => void;
+  onSaveRename: (id: string) => void;
+  onCancelRename: () => void;
   onCopy: (id: string, content: string) => void;
   onStartEdit: (groupId: string, item: Item) => void;
   onSaveEdit: (groupId: string, id: string) => void;
@@ -429,12 +499,43 @@ function GroupRow({
             <GripVertical size={14} />
           </button>
         )}
-        <button onClick={() => onToggle(group.id)} className="flex items-center gap-2.5 flex-1 text-left py-3 px-2">
-          <span className="w-1 h-1 rounded-full bg-[rgb(var(--brand-400))] shrink-0" />
-          <span className="flex-1 text-sm">{group.name}</span>
-          <span className="text-xs text-[rgb(var(--muted))]">{group.items.length}</span>
-          <ChevronDown size={14} className={`text-[rgb(var(--muted))] transition-transform ${open ? "rotate-180" : ""}`} />
-        </button>
+        {renaming ? (
+          <div className="flex items-center gap-2 flex-1 py-2 px-2">
+            <input
+              autoFocus
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") onSaveRename(group.id);
+                if (e.key === "Escape") onCancelRename();
+              }}
+              className="glass rounded-lg px-2 py-1 text-sm flex-1 outline-none"
+            />
+            <button onClick={() => onSaveRename(group.id)} className="text-xs text-[rgb(var(--brand-400))] shrink-0">
+              OK
+            </button>
+            <button onClick={onCancelRename} className="text-xs text-[rgb(var(--muted))] shrink-0">
+              Annuler
+            </button>
+          </div>
+        ) : (
+          <button onClick={() => onToggle(group.id)} className="flex items-center gap-2.5 flex-1 text-left py-3 px-2">
+            <span className="w-1 h-1 rounded-full bg-[rgb(var(--brand-400))] shrink-0" />
+            <span className="flex-1 text-sm">{group.name}</span>
+            <span className="text-xs text-[rgb(var(--muted))]">{group.items.length}</span>
+            <ChevronDown size={14} className={`text-[rgb(var(--muted))] transition-transform ${open ? "rotate-180" : ""}`} />
+          </button>
+        )}
+        {canEdit && !renaming && (
+          <Tooltip label="Renommer le dépliant">
+            <button
+              onClick={() => onStartRename(group)}
+              className="text-[rgb(var(--muted))] hover:text-[rgb(var(--brand-400))] p-2 shrink-0"
+            >
+              <Pencil size={13} />
+            </button>
+          </Tooltip>
+        )}
         {canEdit && (
           <button
             onClick={() => onDeleteGroup(group.id)}
@@ -462,6 +563,8 @@ function GroupRow({
                   editingItem={editingItem}
                   editContent={editContent}
                   setEditContent={setEditContent}
+                  editPrice={editPrice}
+                  setEditPrice={setEditPrice}
                   onCopy={onCopy}
                   onStartEdit={onStartEdit}
                   onSaveEdit={onSaveEdit}

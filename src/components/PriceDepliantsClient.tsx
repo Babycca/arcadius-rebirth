@@ -105,6 +105,9 @@ export default function PriceDepliantsClient({ initialGroups }: { initialGroups:
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState("");
   const [editType, setEditType] = useState("");
+  // Renommer un dépliant (mode édition).
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
 
@@ -133,6 +136,25 @@ export default function PriceDepliantsClient({ initialGroups }: { initialGroups:
       setGroups((g) => [...g, group]);
       setNewGroupName("");
     }
+  }
+
+  function startRename(group: Group) {
+    setRenamingId(group.id);
+    setRenameValue(group.name);
+  }
+  async function saveRename(id: string) {
+    const name = renameValue.trim();
+    setRenamingId(null);
+    if (!name) return;
+    const prev = groups.find((g) => g.id === id)?.name;
+    if (name === prev) return;
+    setGroups((gs) => gs.map((g) => (g.id === id ? { ...g, name } : g)));
+    const res = await fetch(`/api/price-groups/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    }).catch(() => null);
+    if (!res?.ok) setGroups((gs) => gs.map((g) => (g.id === id ? { ...g, name: prev ?? g.name } : g)));
   }
 
   async function deleteGroup(id: string) {
@@ -275,6 +297,12 @@ export default function PriceDepliantsClient({ initialGroups }: { initialGroups:
               canEdit={canEdit}
               onToggle={toggle}
               onDeleteGroup={deleteGroup}
+              renaming={renamingId === group.id}
+              renameValue={renameValue}
+              setRenameValue={setRenameValue}
+              onStartRename={startRename}
+              onSaveRename={saveRename}
+              onCancelRename={() => setRenamingId(null)}
               editingItem={editingItem}
               editName={editName}
               setEditName={setEditName}
@@ -310,6 +338,12 @@ export default function PriceDepliantsClient({ initialGroups }: { initialGroups:
                   canEdit={canEdit}
                   onToggle={toggle}
                   onDeleteGroup={deleteGroup}
+                  renaming={renamingId === group.id}
+                  renameValue={renameValue}
+                  setRenameValue={setRenameValue}
+                  onStartRename={startRename}
+                  onSaveRename={saveRename}
+                  onCancelRename={() => setRenamingId(null)}
                   editingItem={editingItem}
                   editName={editName}
                   setEditName={setEditName}
@@ -347,6 +381,12 @@ function GroupRow({
   canEdit,
   onToggle,
   onDeleteGroup,
+  renaming,
+  renameValue,
+  setRenameValue,
+  onStartRename,
+  onSaveRename,
+  onCancelRename,
   editingItem,
   editName,
   setEditName,
@@ -375,6 +415,12 @@ function GroupRow({
   canEdit: boolean;
   onToggle: (id: string) => void;
   onDeleteGroup: (id: string) => void;
+  renaming: boolean;
+  renameValue: string;
+  setRenameValue: (v: string) => void;
+  onStartRename: (group: Group) => void;
+  onSaveRename: (id: string) => void;
+  onCancelRename: () => void;
   editingItem: string | null;
   editName: string;
   setEditName: (v: string) => void;
@@ -420,12 +466,42 @@ function GroupRow({
             <GripVertical size={14} />
           </button>
         )}
-        <button onClick={() => onToggle(group.id)} className="flex items-center gap-2.5 flex-1 text-left py-3 px-2">
-          <span className="w-1 h-1 rounded-full bg-[rgb(var(--brand-400))] shrink-0" />
-          <span className="flex-1 text-sm">{group.name}</span>
-          <span className="text-xs text-[rgb(var(--muted))]">{group.items.length}</span>
-          <ChevronDown size={14} className={`text-[rgb(var(--muted))] transition-transform ${open ? "rotate-180" : ""}`} />
-        </button>
+        {renaming ? (
+          <div className="flex items-center gap-2 flex-1 py-2 px-2">
+            <input
+              autoFocus
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") onSaveRename(group.id);
+                if (e.key === "Escape") onCancelRename();
+              }}
+              className="glass rounded-lg px-2 py-1 text-sm flex-1 outline-none"
+            />
+            <button onClick={() => onSaveRename(group.id)} className="text-xs text-[rgb(var(--brand-400))] shrink-0">
+              OK
+            </button>
+            <button onClick={onCancelRename} className="text-xs text-[rgb(var(--muted))] shrink-0">
+              Annuler
+            </button>
+          </div>
+        ) : (
+          <button onClick={() => onToggle(group.id)} className="flex items-center gap-2.5 flex-1 text-left py-3 px-2">
+            <span className="w-1 h-1 rounded-full bg-[rgb(var(--brand-400))] shrink-0" />
+            <span className="flex-1 text-sm">{group.name}</span>
+            <span className="text-xs text-[rgb(var(--muted))]">{group.items.length}</span>
+            <ChevronDown size={14} className={`text-[rgb(var(--muted))] transition-transform ${open ? "rotate-180" : ""}`} />
+          </button>
+        )}
+        {canEdit && !renaming && (
+          <button
+            onClick={() => onStartRename(group)}
+            title="Renommer le dépliant"
+            className="text-[rgb(var(--muted))] hover:text-[rgb(var(--brand-400))] p-2 shrink-0"
+          >
+            <Pencil size={13} />
+          </button>
+        )}
         {canEdit && (
           <button onClick={() => onDeleteGroup(group.id)} className="text-[rgb(var(--muted))] hover:text-[rgb(var(--danger))] p-2 shrink-0">
             <Trash2 size={13} />

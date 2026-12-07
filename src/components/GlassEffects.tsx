@@ -3,37 +3,64 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-// Montants qui « défilent » jusqu'à leur valeur à l'arrivée sur une page,
-// comme dans l'aperçu. Chaque élément ne s'anime qu'une fois, et on
-// s'arrête net si le site change la valeur entre-temps.
+// Montants qui « défilent » jusqu'à leur valeur, comme dans l'aperçu :
+//  - à l'arrivée sur une page (de 0 à la valeur) ;
+//  - quand une valeur change sous tes yeux (ex. après avoir ajouté une vente,
+//    le salaire passe de l'ancien au nouveau montant).
+// On écrit dans le nœud de texte existant (jamais en remplaçant le texte),
+// pour que les mises à jour du site continuent de s'afficher normalement.
 const COUNT_SEL = "main .dg-big, main .glass-strong p.text-lg, main .glass-strong p.text-2xl, main .glass-strong .text-2xl";
-const counted = new WeakSet<Element>();
-function animateNumbers() {
+type CountState = { value: number; last: string; raf: number };
+const counts = new WeakMap<Element, CountState>();
+
+function parseAmount(text: string) {
+  const m = text.match(/^([^\d]*?)(\d[\d\s\u00a0\u202f]*)$/);
+  if (!m) return null;
+  const digits = m[2].replace(/\D/g, "");
+  if (digits.length > 12) return null;
+  const sep = (m[2].match(/[\s\u00a0\u202f]/) ?? ["\u202f"])[0];
+  return { prefix: m[1], value: Number(digits), sep };
+}
+
+function effectsAllowed() {
   const root = document.documentElement;
-  if (!root.classList.contains("dglass") || root.classList.contains("opti-total")) return;
+  return root.classList.contains("dglass") && !root.classList.contains("opti-total");
+}
+
+function runCount(el: Element, from: number, finalText: string) {
+  const node = el.firstChild;
+  if (!node || node.nodeType !== Node.TEXT_NODE || el.childNodes.length !== 1) return;
+  const parsed = parseAmount(finalText);
+  if (!parsed) return;
+  const { prefix, value, sep } = parsed;
+  const fmt = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+  const prev = counts.get(el);
+  if (prev) cancelAnimationFrame(prev.raf);
+  const state: CountState = { value, last: finalText, raf: 0 };
+  counts.set(el, state);
+  if (from === value) return;
+  const t0 = performance.now();
+  const dur = from === 0 ? 1100 : 1200;
+  const step = (t: number) => {
+    // Le site a remis une autre valeur entre-temps : on s'arrête là.
+    if (node.nodeValue !== state.last && node.nodeValue !== finalText) return;
+    const k = Math.min(1, (t - t0) / dur);
+    const e = 1 - Math.pow(1 - k, 4);
+    state.last = k < 1 ? prefix + fmt(Math.round(from + (value - from) * e)) : finalText;
+    node.nodeValue = state.last;
+    if (k < 1) state.raf = requestAnimationFrame(step);
+  };
+  state.raf = requestAnimationFrame(step);
+}
+
+function animateNumbers() {
+  if (!effectsAllowed()) return;
   document.querySelectorAll(COUNT_SEL).forEach((el) => {
-    if (counted.has(el) || el.children.length > 0) return;
-    const final = el.textContent ?? "";
-    const m = final.match(/^([^\d]*?)(\d[\d\s\u00a0\u202f]*)$/);
-    if (!m) return;
-    const digits = m[2].replace(/\D/g, "");
-    const value = Number(digits);
-    if (!value || digits.length > 12) return;
-    counted.add(el);
-    const prefix = m[1];
-    const sep = (m[2].match(/[\s\u00a0\u202f]/) ?? ["\u202f"])[0];
-    const fmt = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
-    const t0 = performance.now();
-    let last = "";
-    const step = (t: number) => {
-      if (last && el.textContent !== last) return; // valeur changée par le site : on laisse.
-      const k = Math.min(1, (t - t0) / 1100);
-      const e = 1 - Math.pow(1 - k, 4);
-      last = k < 1 ? prefix + fmt(Math.round(value * e)) : final;
-      el.textContent = last;
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+    if (counts.has(el) || el.children.length > 0) return;
+    const text = el.textContent ?? "";
+    const p = parseAmount(text);
+    if (!p || !p.value) return;
+    runCount(el, 0, text);
   });
 }
 
@@ -46,6 +73,27 @@ function animateNumbers() {
 // site ; ne fait rien tant que le design Glass n'est pas actif.
 export default function GlassEffects() {
   const pathname = usePathname();
+  useEffect(() => {
+    // Une valeur déjà affichée change (ex. après un ajout) : elle défile de
+    // l'ancienne à la nouvelle.
+    const obs = new MutationObserver((list) => {
+      if (!effectsAllowed()) return;
+      for (const m of list) {
+        const el = m.target.nodeType === Node.TEXT_NODE ? m.target.parentElement : (m.target as Element);
+        if (!el) continue;
+        const st = counts.get(el);
+        const text = el.textContent ?? "";
+        if (!st || text === st.last) continue;
+        const p = parseAmount(text);
+        if (!p) continue;
+        runCount(el, st.value, text);
+      }
+    });
+    const main = document.querySelector("main");
+    if (main) obs.observe(main, { subtree: true, characterData: true, childList: true });
+    return () => obs.disconnect();
+  }, [pathname]);
+
   useEffect(() => {
     // Les données arrivent parfois un peu après la page : quelques passages.
     const timers = [60, 450, 1200, 2500].map((d) => setTimeout(animateNumbers, d));

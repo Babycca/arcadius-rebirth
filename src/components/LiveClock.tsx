@@ -18,7 +18,14 @@ export default function LiveClock() {
 
   return (
     <>
-      <span className="text-xl font-semibold capitalize">{time}</span>
+      {/* Chaque chiffre est séparé : en design Glass, celui qui change défile vers le haut. */}
+      <span className="text-xl font-semibold capitalize dg-clock" aria-label={time}>
+        {time.split("").map((ch, i) => (
+          <span key={`${i}-${ch}`} className="dg-digit" aria-hidden="true">
+            {ch}
+          </span>
+        ))}
+      </span>
       <span className="text-xs text-[rgb(var(--muted))] capitalize">{date}</span>
     </>
   );
