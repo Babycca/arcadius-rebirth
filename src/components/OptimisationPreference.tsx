@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { parseOpti, type OptiLevel } from "@/lib/optimisation";
+import { parseOpti, applyOpti, type OptiLevel } from "@/lib/optimisation";
 
 const LEVELS: { v: OptiLevel; label: string; hint: string }[] = [
   { v: "aucune", label: "Aucune", hint: "Toutes les animations et tous les effets." },
-  { v: "faible", label: "Faible", hint: "Quelques effets en moins (flou, lumières, neige qui tombe) : plus fluide, presque pareil." },
+  { v: "faible", label: "Faible", hint: "Plus de flou sur les cartes et les bulles (le menu garde le sien). Tout le reste est pareil." },
+  { v: "moyen", label: "Moyen", hint: "Plus aucun flou, ni neige qui tombe, lumières ou étoiles filantes : plus fluide, presque pareil." },
   { v: "total", label: "Totale", hint: "Toutes les animations et effets coupés : le plus fluide possible, mais plus sobre." },
 ];
 
@@ -25,8 +26,7 @@ export default function OptimisationPreference() {
   async function choose(v: OptiLevel) {
     setLevel(v);
     const root = document.documentElement;
-    root.classList.toggle("opti-faible", v === "faible");
-    root.classList.toggle("opti-total", v === "total");
+    applyOpti(root, v);
     await fetch("/api/my-optimisation", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },

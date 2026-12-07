@@ -1160,4 +1160,8 @@ html.dglass .dg-page.glass { backdrop-filter: none !important;}
     backdrop-filter: blur(0px) !important;
     transition: transform 0.35s cubic-bezier(.22, 1, .36, 1), border-color 0.3s, box-shadow 0.35s, background 0.3s, backdrop-filter 0.25s ease;
   }
+  /* Optimisation « Faible » : plus de flou sur les cartes et les bulles,
+     seul le menu garde le sien. */
+  html.opti-flou.dglass .glass-strong,
+  html.opti-flou.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] { backdrop-filter: none !important; transition: none; }
 }

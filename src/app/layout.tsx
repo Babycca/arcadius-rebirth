@@ -14,7 +14,7 @@ import { paletteFromAccent, logoFilter } from "@/lib/theme-colors";
 import { prisma } from "@/lib/prisma";
 import { DESIGN_KEY, DESIGN_MODE_KEY, parseDesign, parseDesignMode, glassActive } from "@/lib/design-settings";
 import GlassEffects from "@/components/GlassEffects";
-import { optiKey, parseOpti } from "@/lib/optimisation";
+import { optiKey, parseOpti, optiClass as optiClassFor } from "@/lib/optimisation";
 import { sizeKey, parseSize, SIZE_ZOOM } from "@/lib/display-size";
 
 const geistSans = Geist({
@@ -64,7 +64,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     if (id) opti = parseOpti(get(optiKey(id)));
     if (id) zoom = SIZE_ZOOM[parseSize(get(sizeKey(id)))];
   }
-  const optiClass = opti === "aucune" ? "" : ` opti-${opti}`;
+  const optiCls = optiClassFor(parseOpti(opti));
+  const optiClass = optiCls ? ` ${optiCls}` : "";
 
   return (
     <html

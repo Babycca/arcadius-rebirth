@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Rocket } from "lucide-react";
-import { parseOpti, type OptiLevel } from "@/lib/optimisation";
+import { parseOpti, applyOpti, levelFromRoot, type OptiLevel } from "@/lib/optimisation";
 
 // Design Glass : interrupteur « Optimisation » en bas du menu (comme l'aperçu).
 // Activé = le niveau choisi dans Mon profil (Totale par défaut), désactivé =
@@ -10,8 +10,7 @@ import { parseOpti, type OptiLevel } from "@/lib/optimisation";
 const LAST_KEY = "arcadius-opti-last";
 
 function currentLevel(): OptiLevel {
-  const c = document.documentElement.classList;
-  return c.contains("opti-total") ? "total" : c.contains("opti-faible") ? "faible" : "aucune";
+  return levelFromRoot(document.documentElement);
 }
 
 export default function OptiRailToggle() {
@@ -34,7 +33,7 @@ export default function OptiRailToggle() {
       } catch {
         // ignore
       }
-      next = last === "faible" ? "faible" : "total";
+      next = last === "faible" || last === "moyen" ? last : "total";
     } else {
       try {
         localStorage.setItem(LAST_KEY, level);
@@ -42,9 +41,7 @@ export default function OptiRailToggle() {
         // ignore
       }
     }
-    const root = document.documentElement;
-    root.classList.toggle("opti-faible", next === "faible");
-    root.classList.toggle("opti-total", next === "total");
+    applyOpti(document.documentElement, next);
     setLevel(next);
     await fetch("/api/my-optimisation", {
       method: "PATCH",
