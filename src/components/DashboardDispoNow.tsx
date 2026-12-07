@@ -7,7 +7,7 @@ import { fmtMin, type Slot } from "@/lib/disponibilites";
 
 // Tableau de bord (design Glass) : les agents disponibles à l'heure actuelle,
 // d'après la page Disponibilités. Calculé avec l'heure de l'ordinateur.
-type Agent = { id: string; name: string; avatarUrl: string | null; slots: Slot[]; absentUntil: string | null };
+type Agent = { id: string; name: string; avatarUrl: string | null; slots: Slot[]; absentUntil: string | null; online?: "on" | "idle" | "off" };
 
 function freeUntil(a: Agent): number | null {
   if (a.absentUntil) return null;
@@ -48,7 +48,11 @@ export default function DashboardDispoNow() {
       <div className="flex flex-col gap-1 mt-2 min-h-0">
         {agents !== null && free.length === 0 && <p className="text-xs text-[rgb(var(--muted))] italic">Personne de dispo pour l&apos;instant.</p>}
         {shown.map(({ a, until }) => (
-          <div key={a.id} className="dg-dispo-row">
+          <div
+            key={a.id}
+            className={`dg-dispo-row${a.online === "on" ? "" : " away"}`}
+            title={a.online === "on" ? "Dispo et sur le site" : a.online === "idle" ? "Dispo · inactif sur le site" : "Dispo · pas connecté"}
+          >
             <span className="dg-dispo-av">
               {a.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -58,7 +62,9 @@ export default function DashboardDispoNow() {
               )}
             </span>
             <span className="flex-1 min-w-0 text-sm truncate">{a.name}</span>
-            <span className="text-[11px] text-[rgb(var(--muted))] shrink-0">jusqu&apos;à {fmtMin(until as number)}</span>
+            <span className="text-[11px] text-[rgb(var(--muted))] shrink-0">
+              {a.online === "on" ? "" : a.online === "idle" ? "zZz · " : "déco · "}jusqu&apos;à {fmtMin(until as number)}
+            </span>
           </div>
         ))}
         {free.length > shown.length && (

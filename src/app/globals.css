@@ -441,6 +441,7 @@ html.dglass .dg-d { grid-column: span 3; grid-row: span 2; }
 html.dglass .dg-a > span:first-child, html.dglass .dg-b > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.dglass .dg-dispo-row { display: flex; align-items: center; gap: 10px; padding: 5px 6px; border-radius: 10px; }
 html.dglass .dg-dispo-row:hover { background: rgb(255 255 255 / 0.04); }
+html.dglass .dg-dispo-row.away .dg-dispo-av::after { background: #fbbf24; box-shadow: 0 0 6px rgb(251 191 36 / 0.8); }
 html.dglass .dg-dispo-av {
   position: relative; flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
   font-size: 11px; font-weight: 600; background: rgb(var(--brand-500) / 0.2);
@@ -1391,6 +1392,8 @@ html.dglass .dg-page.glass { backdrop-filter: none !important;}
   background: #6b6170;
 }
 .dsp-av.dsp-on::after { background: rgb(var(--success)); box-shadow: 0 0 8px rgb(var(--success)); }
+/* Dispo mais pas sur le site (déconnecté ou inactif) : point jaune. */
+.dsp-av.dsp-away::after { background: #fbbf24; box-shadow: 0 0 8px rgb(251 191 36 / 0.8); }
 .dsp-av.dsp-abs { box-shadow: 0 0 0 2px rgb(var(--danger)), 0 0 14px rgb(var(--danger) / 0.5); }
 .dsp-av.dsp-abs::after { background: rgb(var(--danger)); }
 
@@ -1411,10 +1414,12 @@ html.dglass .dg-page.glass { backdrop-filter: none !important;}
 .dsp-who.dsp-row-off .dsp-av { filter: grayscale(0.7); opacity: 0.75; }
 .dsp-who.dsp-row-off .text-sm { color: rgb(var(--muted)); }
 .dsp-who.dsp-row-on { background: rgb(var(--success) / 0.06); border-color: rgb(var(--success) / 0.25); }
+.dsp-who.dsp-row-away { background: rgb(251 191 36 / 0.05); border-color: rgb(251 191 36 / 0.25); }
 .dsp-tag { font-size: 11px; padding: 3px 9px; border-radius: 99px; white-space: nowrap; flex: none; }
 .dsp-tag-on { background: rgb(var(--success) / 0.14); color: rgb(var(--success)); }
 .dsp-tag-abs { background: rgb(var(--danger) / 0.16); color: #fca5a5; }
 .dsp-tag-off { background: rgb(255 255 255 / 0.05); color: rgb(var(--muted)); }
+.dsp-tag-away { background: rgb(251 191 36 / 0.14); color: #fcd34d; }
 
 .dsp-day { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; }
 .dsp-day:hover { background: rgb(255 255 255 / 0.03); }
@@ -1482,5 +1487,6 @@ html.dglass .dg-page.glass { backdrop-filter: none !important;}
 
 .dsp-leg::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .dsp-leg-on::before { background: rgb(var(--brand-500)); }
+.dsp-leg-away::before { background: #fbbf24; border-radius: 50%; }
 .dsp-leg-abs::before { background: rgb(var(--danger)); }
 .dsp-leg-now::before { background: #fff; }

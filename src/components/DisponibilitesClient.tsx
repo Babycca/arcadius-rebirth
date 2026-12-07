@@ -14,6 +14,7 @@ type Agent = {
   slots: Slot[];
   note: string;
   absentUntil: string | null;
+  online?: "on" | "idle" | "off";
 };
 type Data = { me: string; canEdit: boolean; agents: Agent[] };
 
@@ -42,8 +43,15 @@ function initials(n: string) {
     .slice(0, 2)
     .toUpperCase();
 }
-function status(a: Agent): "abs" | "on" | "off" {
-  return a.absentUntil ? "abs" : isFreeNow(a) ? "on" : "off";
+// "on" = dispo et sur le site ; "away" = dispo mais pas connecté (ou inactif) :
+// sans doute pas en jeu en ce moment ; "off" = pas dispo ; "abs" = absent.
+function status(a: Agent): "abs" | "on" | "away" | "off" {
+  if (a.absentUntil) return "abs";
+  if (!isFreeNow(a)) return "off";
+  return a.online === "on" ? "on" : "away";
+}
+function awayLabel(a: Agent) {
+  return a.online === "idle" ? "Dispo · inactif sur le site" : "Dispo · pas connecté";
 }
 
 function Avatar({ a, i, size = 36 }: { a: Agent; i: number; size?: number }) {
@@ -99,6 +107,7 @@ export default function DisponibilitesClient() {
   // Même ordre que l'Administration partout (pas de tri par disponibilité).
   const sortedNow = agents;
   const freeCount = agents.filter(isFreeNow).length;
+  const freeOnline = agents.filter((a) => status(a) === "on").length;
 
   async function save(agent: Agent, slots: Slot[], note: string) {
     const prev = data;
@@ -154,6 +163,16 @@ export default function DisponibilitesClient() {
           <p className="mb-3">
             <span className="font-heading text-2xl">{freeCount}</span>{" "}
             <span className="text-sm text-[rgb(var(--muted))]">{freeCount > 1 ? "agents disponibles" : "agent disponible"}</span>
+            {freeCount > 0 && (
+              <span className="block text-xs text-[rgb(var(--muted))] mt-0.5">
+                dont <b className="text-[rgb(var(--success))]">{freeOnline} sur le site</b>
+                {freeCount - freeOnline > 0 && (
+                  <>
+                    {" "}· <b className="text-amber-300">{freeCount - freeOnline} pas connecté{freeCount - freeOnline > 1 ? "s" : ""}</b>
+                  </>
+                )}
+              </span>
+            )}
           </p>
           <div className="flex flex-col gap-1">
             {sortedNow.map((a) => {
@@ -172,7 +191,9 @@ export default function DisponibilitesClient() {
                           : "Pas dispo aujourd'hui"}
                     </span>
                   </span>
-                  <span className={`dsp-tag dsp-tag-${st}`}>{st === "abs" ? "Absent" : st === "on" ? "Dispo" : "Pas dispo"}</span>
+                  <span className={`dsp-tag dsp-tag-${st}`} title={st === "away" ? awayLabel(a) : undefined}>
+                    {st === "abs" ? "Absent" : st === "on" ? "Dispo" : st === "away" ? (a.online === "idle" ? "Dispo · zZz" : "Dispo · déco") : "Pas dispo"}
+                  </span>
                 </div>
               );
             })}
@@ -360,6 +381,7 @@ export default function DisponibilitesClient() {
         </div>
         <div className="flex flex-wrap gap-4 mt-4 text-xs text-[rgb(var(--muted))]">
           <span className="dsp-leg dsp-leg-on">Disponible</span>
+          <span className="dsp-leg dsp-leg-away">Dispo mais pas connecté</span>
           <span className="dsp-leg dsp-leg-abs">Absent (suivi des absences)</span>
           {view !== WEEK && <span className="dsp-leg dsp-leg-now">Heure actuelle</span>}
         </div>

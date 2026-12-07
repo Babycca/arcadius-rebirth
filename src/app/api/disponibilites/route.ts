@@ -18,21 +18,26 @@ export async function GET() {
   const [agents, canEdit] = await Promise.all([
     prisma.agent.findMany({
       where: { ...HIDDEN_FROM_AGENT_LISTS_WHERE, active: true },
-      select: { id: true, firstName: true, lastName: true, avatarUrl: true, grade: true },
+      select: { id: true, firstName: true, lastName: true, avatarUrl: true, grade: true, lastSeenAt: true },
       // Même ordre que la liste des agents de l'Administration.
       orderBy: [{ order: "asc" }, { firstName: "asc" }],
     }),
     hasServerPermission(user.id, user.role, "disponibilites"),
   ]);
   const ids = agents.map((a) => a.id);
-  const [rows, absences] = await Promise.all([
+  const [rows, absences, presence] = await Promise.all([
     prisma.appSetting.findMany({ where: { key: { in: ids.map(dispoKey) } } }),
     // Absence « en cours » : commencée, et pas terminée (jour de fin inclus).
     prisma.absence.findMany({
       where: { agentId: { in: ids }, startDate: { lte: now }, endDate: { gte: new Date(now.getTime() - 24 * 3600 * 1000) } },
       orderBy: { endDate: "desc" },
     }),
+    // Présence sur le site (même source que la liste « En ligne ») : la page
+    // de chacun, avec « #idle » s'il est inactif.
+    prisma.appSetting.findMany({ where: { key: { in: ids.map((id) => `presence-page:${id}`) } } }),
   ]);
+  const idleBy = new Set(presence.filter((p) => p.value.endsWith("#idle")).map((p) => p.key.slice("presence-page:".length)));
+  const ONLINE_MS = 5 * 60 * 1000;
   const dispoBy = new Map(rows.map((r) => [r.key.slice("dispo:".length), parseDispo(r.value)]));
   const absentUntil = new Map<string, string>();
   for (const a of absences) {
@@ -54,6 +59,9 @@ export async function GET() {
         slots: d.slots,
         note: d.note,
         absentUntil: absentUntil.get(a.id) ?? null,
+        // Sur le site en ce moment ? "on" = actif, "idle" = inactif (zZz), "off" = pas connecté.
+        online:
+          a.lastSeenAt && now.getTime() - a.lastSeenAt.getTime() < ONLINE_MS ? (idleBy.has(a.id) ? "idle" : "on") : "off",
       };
     }),
   });
