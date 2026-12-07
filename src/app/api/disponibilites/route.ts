@@ -19,7 +19,8 @@ export async function GET() {
     prisma.agent.findMany({
       where: { ...HIDDEN_FROM_AGENT_LISTS_WHERE, active: true },
       select: { id: true, firstName: true, lastName: true, avatarUrl: true, grade: true },
-      orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+      // Même ordre que la liste des agents de l'Administration.
+      orderBy: [{ order: "asc" }, { firstName: "asc" }],
     }),
     hasServerPermission(user.id, user.role, "disponibilites"),
   ]);

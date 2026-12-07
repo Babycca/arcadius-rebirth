@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CalendarClock, Clock, Pencil, Plus, X } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import { DISPO_DAYS, fmtMin, parseTime, type Slot } from "@/lib/disponibilites";
@@ -95,11 +95,8 @@ export default function DisponibilitesClient() {
     setAdding(null);
   }, [fiche?.id, fiche?.note]);
 
-  const sortedNow = useMemo(() => {
-    const rank = (a: Agent) => (a.absentUntil ? 2 : isFreeNow(a) ? 0 : 1);
-    return [...agents].sort((a, b) => rank(a) - rank(b));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agents, data]);
+  // Même ordre que l'Administration partout (pas de tri par disponibilité).
+  const sortedNow = agents;
   const freeCount = agents.filter(isFreeNow).length;
 
   async function save(agent: Agent, slots: Slot[], note: string) {
@@ -336,6 +333,12 @@ export default function DisponibilitesClient() {
                 {[0, 4, 8, 12, 16, 20, 24].map((h) => (
                   <span key={h}>{h}h</span>
                 ))}
+                {/* Repère de l'heure actuelle (seulement sur le jour d'aujourd'hui). */}
+                {view === today && (
+                  <b className="dsp-now-label" style={{ left: `${(nowMin / 1440) * 100}%` }}>
+                    maintenant · {clock}
+                  </b>
+                )}
               </div>
               {agents.map((a, i) => (
                 <div
