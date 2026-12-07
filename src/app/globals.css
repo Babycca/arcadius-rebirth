@@ -985,9 +985,9 @@ html.dglass .dg-daytint {
   display: block;
   position: fixed;
   inset: 0;
-  z-index: 1;
+  z-index: -1;
   pointer-events: none;
-  mix-blend-mode: soft-light;
+  opacity: 0.5;
   transition: background 2s;
 }
 html.opti-faible .dg-veil, html.opti-total .dg-veil,
@@ -1104,6 +1104,18 @@ html.dglass aside.dg-rail .dg-brand > .tdeco-logo { width: 80px; min-width: 80px
 html.dglass aside.dg-rail .dg-brand img { width: 80px !important; height: 80px !important; max-width: none !important; }
 
 /* ==========================================================================
+   Performance du flou
+   Le flou d'une carte est recalculé à chaque fois que ce qu'il y a DERRIÈRE
+   bouge. On garde donc derrière les cartes un fond immobile :
+   - la neige tombe devant les cartes (au lieu de derrière) ;
+   - les petites étoiles du fond ne scintillent plus (les étoiles filantes restent) ;
+   - plus de halo de souris ni de teinte en mode « fusion » derrière le contenu.
+   ========================================================================== */
+html.dglass .tdeco-canvas { z-index: 57 !important; }
+html.dglass .twinkle-star { animation-play-state: paused !important; }
+html.dglass .dg-spot { display: none !important; }
+
+/* ==========================================================================
    Flou (backdrop-filter) : la construction du site (Tailwind) vide les règles
    qui ont à la fois backdrop-filter ET -webkit-backdrop-filter. On n'écrit
    donc que backdrop-filter (le préfixe est ajouté automatiquement). On les regroupe donc
@@ -1121,16 +1133,16 @@ html.opti-total *::before,
 html.opti-total *::after { backdrop-filter: none !important;}
   html.dglass [class*="rounded-full"][class*="text-xs"][class*="border"] { backdrop-filter: none; }
   html.dglass main > .glass { backdrop-filter: none !important;}
-  html.dglass .glass-strong { backdrop-filter: blur(12px) saturate(130%);}
+  html.dglass .glass-strong { backdrop-filter: blur(10px);}
   html.dglass .glass-strong .glass-strong { backdrop-filter: none;}
   html.opti-faible.dglass .glass-strong,
 html.opti-total.dglass .glass-strong { backdrop-filter: none !important;}
-  html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] { backdrop-filter: blur(14px);}
+  html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] { backdrop-filter: blur(8px);}
   html.dglass .glass-strong:has(.fixed),
 html.dglass .card-hover:has(.fixed) { backdrop-filter: none !important;}
   html.dglass .dg-page,
 html.dglass .dg-page.glass { backdrop-filter: none !important;}
   @media (min-width: 768px) {
-    html.dglass aside.dg-rail { backdrop-filter: blur(14px) saturate(130%);}
+    html.dglass aside.dg-rail { backdrop-filter: blur(12px);}
   }
 }

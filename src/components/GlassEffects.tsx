@@ -53,8 +53,6 @@ export default function GlassEffects() {
   }, [pathname]);
 
   useEffect(() => {
-    const spot = document.createElement("div");
-    spot.className = "dg-spot";
     const light = document.createElement("div");
     light.className = "dg-light";
     // Transition entre les pages : voile de couleur qui s'ouvre depuis le clic.
@@ -63,7 +61,7 @@ export default function GlassEffects() {
     // Teinte selon l'heure (matin doré, soir orangé, nuit bleutée), très légère.
     const tint = document.createElement("div");
     tint.className = "dg-daytint";
-    document.body.append(spot, light, veil, tint);
+    document.body.append(light, veil, tint);
 
     function dayTint() {
       const h = new Date().getHours();
@@ -96,7 +94,6 @@ export default function GlassEffects() {
 
     function apply() {
       raf = 0;
-      spot.style.transform = `translate(${x}px, ${y}px)`;
       if (!target || !target.isConnected) {
         light.classList.remove("on");
         return;
@@ -152,7 +149,6 @@ export default function GlassEffects() {
       window.removeEventListener("scroll", schedule, { capture: true });
       document.documentElement.removeEventListener("pointerleave", onLeave);
       cancelAnimationFrame(raf);
-      spot.remove();
       light.remove();
       veil.remove();
       tint.remove();
