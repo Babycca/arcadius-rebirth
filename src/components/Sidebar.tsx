@@ -23,6 +23,7 @@ import { NAV_ITEMS as NAV } from "@/lib/nav-items";
 import ThemeHat from "@/components/ThemeHat";
 import ThemeAvatarFrame from "./ThemeAvatarFrame";
 import PresenceIndicator from "./PresenceIndicator";
+import OptiRailToggle from "./OptiRailToggle";
 import Tooltip from "@/components/Tooltip";
 
 type PageVisibilityRow = { href: string; hiddenForAll: boolean; hiddenForAgentIds: string; order: number };
@@ -380,6 +381,8 @@ export function Sidebar() {
           })
         )}
       </div>
+
+      {user && <OptiRailToggle />}
 
       {user && (
         <div className="dg-foot border-t border-white/[0.08] pt-3 mt-2 flex items-center gap-2 px-1">

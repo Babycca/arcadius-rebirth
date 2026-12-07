@@ -57,7 +57,37 @@ export default function GlassEffects() {
     spot.className = "dg-spot";
     const light = document.createElement("div");
     light.className = "dg-light";
-    document.body.append(spot, light);
+    // Transition entre les pages : voile de couleur qui s'ouvre depuis le clic.
+    const veil = document.createElement("div");
+    veil.className = "dg-veil";
+    // Teinte selon l'heure (matin doré, soir orangé, nuit bleutée), très légère.
+    const tint = document.createElement("div");
+    tint.className = "dg-daytint";
+    document.body.append(spot, light, veil, tint);
+
+    function dayTint() {
+      const h = new Date().getHours();
+      tint.style.background =
+        h >= 6 && h < 11 ? "rgb(255 190 120 / .10)" : h >= 11 && h < 17 ? "rgb(255 255 255 / .04)" : h >= 17 && h < 21 ? "rgb(255 140 110 / .10)" : "rgb(90 110 255 / .10)";
+    }
+    dayTint();
+    const tintTimer = setInterval(dayTint, 300000);
+
+    function onClick(e: MouseEvent) {
+      const root = document.documentElement;
+      if (!root.classList.contains("dglass") || root.classList.contains("opti-total") || root.classList.contains("opti-faible")) return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank") return;
+      const href = a.getAttribute("href") ?? "";
+      if (!href.startsWith("/") || href.startsWith("/api") || href === location.pathname) return;
+      veil.style.setProperty("--vx", `${e.clientX}px`);
+      veil.style.setProperty("--vy", `${e.clientY}px`);
+      veil.classList.remove("go");
+      void veil.offsetWidth;
+      veil.classList.add("go");
+    }
+    document.addEventListener("click", onClick, true);
 
     let raf = 0;
     let target: HTMLElement | null = null;
@@ -124,6 +154,10 @@ export default function GlassEffects() {
       cancelAnimationFrame(raf);
       spot.remove();
       light.remove();
+      veil.remove();
+      tint.remove();
+      clearInterval(tintTimer);
+      document.removeEventListener("click", onClick, true);
     };
   }, []);
   return null;

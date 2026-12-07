@@ -182,7 +182,7 @@ export default function ProfilPage() {
                   className={`glass rounded-lg px-3 py-2 text-sm flex-1 min-w-0 outline-none${phone ? " dg-filled" : ""}`}
                 />
                 <span className="dg-only dg-float">Téléphone</span>
-                {phone && phone === (profile?.phone ?? "") && (
+                {savedMsg && (
                   <span className="dg-only dg-ok-mark">
                     <Check size={12} strokeWidth={3} />
                   </span>
