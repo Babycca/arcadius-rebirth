@@ -12,6 +12,7 @@ import { HIDDEN_FROM_AGENT_LISTS_WHERE } from "@/lib/agent-filters";
 import DashboardGreeting from "@/components/DashboardGreeting";
 import DashboardQuickAddSale from "@/components/DashboardQuickAddSale";
 import DashboardFavoriteMessages from "@/components/DashboardFavoriteMessages";
+import DashboardDispoNow from "@/components/DashboardDispoNow";
 import { NAV_ITEMS_BY_HREF } from "@/lib/nav-items";
 
 export default async function DashboardPage() {
@@ -182,6 +183,10 @@ export default async function DashboardPage() {
           <span className="dg-big">{mySalesCount}</span>
           <span className="text-xs text-[rgb(var(--muted))]">cette semaine</span>
         </Link>
+        {/* Agents disponibles à l'heure actuelle (page Disponibilités). */}
+        <div className="card-hover glass-strong rounded-xl p-5 border border-transparent dg-d">
+          <DashboardDispoNow />
+        </div>
         <div className="card-hover glass-strong rounded-xl p-5 border border-transparent dg-c">
           <span className="flex items-center gap-2 text-xs text-[rgb(var(--muted))]">
             <span className="w-8 h-8 rounded-lg bg-[rgb(var(--brand-500)/0.16)] flex items-center justify-center">
