@@ -112,6 +112,18 @@ function NavItem({
   );
 }
 
+// Grade affiché sous le nom en bas du menu (design Glass). Gardé en mémoire
+// pour la session : une seule requête, pas à chaque changement de page.
+const GRADE_CACHE_KEY = "arcadius-my-grade";
+function readCachedGrade(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return sessionStorage.getItem(GRADE_CACHE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 const SidebarSortableNav = dynamic(() => import("./SidebarSortableNav"), { ssr: false });
 
 export function Sidebar() {
@@ -130,6 +142,7 @@ export function Sidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pageVisibility, setPageVisibility] = useState<PageVisibilityRow[]>(() => readCachedPageVisibility() ?? []);
   const [pinnedPages, setPinnedPages] = useState<string[]>([]);
+  const [grade, setGrade] = useState<string>(() => readCachedGrade());
   const { isAdmin, canEdit } = useCanEdit();
   const { has: hasPermission } = usePermissions();
 
@@ -151,6 +164,20 @@ export function Sidebar() {
         setPageVisibility(rows);
       })
       .catch(() => {});
+    if (!readCachedGrade()) {
+      fetch("/api/my-profile")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { grade?: string } | null) => {
+          if (!d?.grade) return;
+          setGrade(d.grade);
+          try {
+            sessionStorage.setItem(GRADE_CACHE_KEY, d.grade);
+          } catch {
+            // ignore
+          }
+        })
+        .catch(() => {});
+    }
     fetch("/api/my-pinned-pages")
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { pinnedPages?: string[] } | null) => {
@@ -372,6 +399,11 @@ export function Sidebar() {
             </span>
             <div className="dg-open flex-1 min-w-0">
               <p className="text-xs font-medium truncate">{user.name}</p>
+              {(grade || isAdmin) && (
+                <p className="dg-only text-[11px] text-[rgb(var(--muted))] truncate">
+                  {[grade, isAdmin ? "Admin" : ""].filter(Boolean).join(" · ")}
+                </p>
+              )}
             </div>
           </Link>
           {isAdmin && (

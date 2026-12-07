@@ -724,3 +724,115 @@ html.opti-faible .dg-spot,
 html.opti-total .dg-spot,
 html.opti-total .dg-light { display: none !important; }
 html.opti-total .dg-cta::before { display: none; }
+
+/* ==========================================================================
+   Glass — étape 7 : fond des cartes, flou, bulles, mise en page centrée
+   ========================================================================== */
+
+/* 1. Cartes : verre teinté de la couleur du site + FLOU, comme l'aperçu.
+      Le fond (lumières, bâtiments) est flouté derrière au lieu d'apparaître
+      en transparence. */
+html.dglass .glass-strong {
+  background:
+    radial-gradient(380px circle at var(--mx, -999px) var(--my, -999px), rgb(var(--brand-500) / 0.12), transparent 45%),
+    linear-gradient(160deg, rgb(var(--bg-elevated-2) / 0.8), rgb(var(--bg-elevated) / 0.68));
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.09);
+}
+html.dglass .glass-strong .glass-strong {
+  /* Petites cartes dans une carte (ex. Ma part / Prime / Grade) : pas de double flou. */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgb(255 255 255 / 0.035);
+}
+html.opti-faible.dglass .glass-strong,
+html.opti-total.dglass .glass-strong { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.opti-faible.dglass .glass-strong { background: rgb(var(--bg-elevated-2) / 0.92); }
+
+/* 2. Mise en page : tout le contenu dans une même colonne centrée, le titre
+      aligné avec les cartes (avant : titre à gauche, cartes au milieu). */
+@media (min-width: 768px) {
+  html.dglass main > .glass {
+    max-width: 1600px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  html.dglass main > .glass .max-w-6xl.mx-auto,
+  html.dglass main > .glass .max-w-5xl.mx-auto { max-width: none; }
+}
+
+/* 3. Bulles (raccourcis du tableau de bord, boutons du haut de
+      l'Administration, Archive…) : pilules arrondies en verre, sans neige. */
+html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] {
+  height: 40px;
+  padding: 0 16px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px !important;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgb(var(--foreground));
+  background: rgb(var(--bg-elevated-2) / 0.55) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgb(255 255 255 / 0.08) !important;
+  box-shadow: none;
+  transition: transform 0.35s cubic-bezier(.22, 1, .36, 1), border-color 0.3s, box-shadow 0.35s, background 0.3s;
+}
+html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"]:hover {
+  transform: translateY(-2px);
+  border-color: rgb(var(--brand-500) / 0.5) !important;
+  background: rgb(var(--brand-500) / 0.12) !important;
+  box-shadow: 0 0 0 4px rgb(var(--brand-500) / 0.12), 0 10px 24px -12px rgb(var(--brand-500) / 0.6);
+}
+html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] svg { color: rgb(var(--brand-400)); flex-shrink: 0; }
+html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"]::before,
+html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"]::after { display: none !important; }
+
+/* 4. Comptabilité : les chiffres en deux rangées qui remplissent la largeur,
+      comme l'aperçu (8 cases, puis 5 cases + boutons Archive à droite). */
+@media (min-width: 768px) {
+  html.dglass .dg-stats1 {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 12px;
+    flex: 1 1 100%;
+  }
+  html.dglass .dg-row2 { flex-wrap: nowrap !important; gap: 12px; }
+  html.dglass .dg-stats2 {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  html.dglass .dg-row2 > .ml-auto { flex: none; }
+}
+@media (min-width: 768px) and (max-width: 1300px) {
+  html.dglass .dg-stats1 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html.dglass .dg-row2 { flex-direction: column; align-items: stretch; flex-wrap: wrap !important; }
+  html.dglass .dg-stats2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+html.dglass :is(.dg-stats1, .dg-stats2) > * { min-width: 0; padding: 12px 14px; }
+html.dglass :is(.dg-stats1, .dg-stats2) p.text-lg {
+  font-family: var(--font-geist-sans), "Geist", system-ui, sans-serif !important;
+  font-weight: 600;
+  font-size: clamp(15px, 1.25vw, 20px);
+  line-height: 1.2;
+  margin-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.tdeco.dglass :is(.dg-stats1, .dg-stats2) > * { padding-top: 20px; }
+/* Une fenêtre (modale, menu) ouverte DANS une carte doit rester plein écran :
+   la carte perd son flou et son soulèvement le temps qu'elle est ouverte. */
+html.dglass .glass-strong:has(.fixed),
+html.dglass .card-hover:has(.fixed) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: none !important;
+}

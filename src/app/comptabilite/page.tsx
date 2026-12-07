@@ -276,7 +276,7 @@ export default function ComptabilitePage() {
       />
 
       <div className="flex gap-4 mb-4 flex-wrap items-start justify-between">
-        <div className="flex gap-4 flex-wrap">
+        <div className="dg-stats1 flex gap-4 flex-wrap">
           <div className="card-hover glass-strong rounded-xl px-4 py-2.5 border border-transparent">
             <p className="text-xs text-[rgb(var(--muted))] flex items-center gap-1.5">
               <Users size={12} /> Nombre de salariés
@@ -351,8 +351,8 @@ export default function ComptabilitePage() {
         </div>
       </div>
 
-      <div className="flex gap-4 mb-5 flex-wrap items-center justify-between">
-        <div className="flex gap-4 flex-wrap">
+      <div className="dg-row2 flex gap-4 mb-5 flex-wrap items-center justify-between">
+        <div className="dg-stats2 flex gap-4 flex-wrap">
         <ManualWeekCard settingKey="comptabilite-semaine-a" label="Semaine A" isAdmin={isAdmin} onSaved={setSemaineARaw} />
         <ManualWeekCard settingKey="comptabilite-semaine-b" label="Semaine B" isAdmin={isAdmin} onSaved={(v) => {
             setSemaineBRaw(v);
