@@ -1133,16 +1133,20 @@ html.opti-total *::before,
 html.opti-total *::after { backdrop-filter: none !important;}
   html.dglass [class*="rounded-full"][class*="text-xs"][class*="border"] { backdrop-filter: none; }
   html.dglass main > .glass { backdrop-filter: none !important;}
-  html.dglass .glass-strong { backdrop-filter: blur(10px);}
+  html.dglass .glass-strong { backdrop-filter: blur(6px);}
   html.dglass .glass-strong .glass-strong { backdrop-filter: none;}
   html.opti-faible.dglass .glass-strong,
 html.opti-total.dglass .glass-strong { backdrop-filter: none !important;}
-  html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] { backdrop-filter: blur(8px);}
+  html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] { backdrop-filter: blur(6px);}
   html.dglass .glass-strong:has(.fixed),
 html.dglass .card-hover:has(.fixed) { backdrop-filter: none !important;}
   html.dglass .dg-page,
 html.dglass .dg-page.glass { backdrop-filter: none !important;}
   @media (min-width: 768px) {
-    html.dglass aside.dg-rail { backdrop-filter: blur(12px);}
+    html.dglass aside.dg-rail { backdrop-filter: blur(8px);}
   }
+  /* Pendant le défilement, le flou des cartes est mis en pause (il serait
+     recalculé à chaque image) et revient dès que la page s'arrête. */
+  html.dglass.dg-scrolling .glass-strong,
+  html.dglass.dg-scrolling :is(a, button).glass.rounded-xl[class*="py-2.5"] { backdrop-filter: none !important; }
 }

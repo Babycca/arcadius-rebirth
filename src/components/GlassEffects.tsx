@@ -143,10 +143,22 @@ export default function GlassEffects() {
     }
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("scroll", schedule, { passive: true, capture: true });
+    // Flou en pause pendant le défilement (voir globals.css), réactivé à l'arrêt.
+    let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+    function onScroll() {
+      const root = document.documentElement;
+      if (!root.classList.contains("dglass")) return;
+      if (!root.classList.contains("dg-scrolling")) root.classList.add("dg-scrolling");
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => root.classList.remove("dg-scrolling"), 160);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true, capture: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", schedule, { capture: true });
+      window.removeEventListener("scroll", onScroll, { capture: true });
+      clearTimeout(scrollTimer);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       cancelAnimationFrame(raf);
       light.remove();
