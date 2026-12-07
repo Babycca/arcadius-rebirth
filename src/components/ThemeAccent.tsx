@@ -21,6 +21,8 @@ export default function ThemeAccent() {
       root.style.removeProperty("--brand-glow");
       root.style.removeProperty("--bg-elevated");
       root.style.removeProperty("--bg-elevated-2");
+      root.style.removeProperty("--dg-bg");
+      root.style.removeProperty("--dg-aur2");
       root.style.removeProperty("--logo-filter");
       root.style.removeProperty("--brand-ink");
       return;
@@ -33,6 +35,8 @@ export default function ThemeAccent() {
     root.style.setProperty("--brand-glow", palette.glow);
     root.style.setProperty("--bg-elevated", palette.bgElevated);
     root.style.setProperty("--bg-elevated-2", palette.bgElevated2);
+    root.style.setProperty("--dg-bg", palette.dgBg);
+    root.style.setProperty("--dg-aur2", palette.dgAur2);
     root.style.setProperty("--logo-filter", logoFilter(accentColor));
     root.style.setProperty("--brand-ink", palette.ink);
   }, [accentColor]);

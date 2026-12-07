@@ -37,6 +37,8 @@ export default function PersonalizeThemeModal({ onClose }: { onClose: () => void
       root.style.setProperty("--brand-glow", palette.glow);
       root.style.setProperty("--bg-elevated", palette.bgElevated);
       root.style.setProperty("--bg-elevated-2", palette.bgElevated2);
+    root.style.setProperty("--dg-bg", palette.dgBg);
+    root.style.setProperty("--dg-aur2", palette.dgAur2);
       root.style.setProperty("--logo-filter", logoFilter(hex));
       root.style.setProperty("--brand-ink", palette.ink);
     }

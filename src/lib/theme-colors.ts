@@ -91,17 +91,40 @@ export function logoHueRotationDeg(hex: string): number {
 // claire (presque blanche) ou très sombre ne peut jamais "suivre" le logo
 // avec la rotation seule, puisqu'elle garde la saturation/luminosité
 // d'origine du logo. saturate()/brightness() comblent cet écart.
+// Ambiance (cartes, immeuble du fond, fond de page, aurore) : même calcul que
+// l'aperçu « design 2027 ». Elle part de la version « profonde » des couleurs
+// claires (rose très pâle → vieux rose), sinon de la couleur elle-même.
+function ambiance(rgb: [number, number, number]) {
+  const [h0, s0, rawL] = rgbToHsl(...rgb);
+  const c0 = s0 * (1 - Math.abs(2 * rawL - 1));
+  const grey0 = c0 < 0.025;
+  const ds = Math.min(s0, 0.45, c0 * 4);
+  const src: [number, number, number] = rawL > 0.7 && !grey0 ? hslToRgb(h0, ds, 0.68) : rgb;
+  const [h, sat, l] = rgbToHsl(...src);
+  const chroma = sat * (1 - Math.abs(2 * l - 1));
+  const neutral = chroma < 0.06;
+  const bs = Math.min(0.3, Math.max(0.04, chroma * 1.4));
+  const rad = (d: number) => (d * Math.PI) / 180;
+  return {
+    neutral,
+    bgElevated: neutral ? [18, 18, 22] : hslToRgb(h, bs, 0.09),
+    bgElevated2: neutral ? [30, 30, 34] : hslToRgb(h, bs, 0.13),
+    bg: neutral
+      ? [9, 9, 11]
+      : [Math.round(9 + Math.cos(rad(h)) * 3), Math.round(7 + Math.sin(rad(h - 120)) * 2), Math.round(13 + Math.sin(rad(h)) * 3)],
+    aur2: neutral
+      ? "rgb(150 150 165 / .22)"
+      : `hsl(${Math.round((h + 348) % 360)} ${Math.round(Math.min(70, sat * 100))}% 55% / .3)`,
+    towerFilter: neutral
+      ? "grayscale(1)"
+      : `hue-rotate(${Math.round((h - LOGO_BASE_HUE + 360) % 360)}deg) saturate(${Math.max(0.35, Math.min(1.1, sat)).toFixed(2)})`,
+  };
+}
+
 export function logoFilter(hex: string): string {
   const rgb = hexToRgb(hex);
   if (!rgb) return "none";
-  const { h, grey, chroma, s0 } = usableHsl(rgb);
-  // Couleur sans vraie teinte (blanc, gris, noir) : immeuble en niveaux de gris.
-  // Même calcul que l'aperçu « design 2027 » : on tourne la teinte d'origine
-  // (bleu) vers la couleur choisie, sans éclaircir l'immeuble.
-  if (grey || chroma < 0.06) return "grayscale(1)";
-  const hueRotate = Math.round(((h - LOGO_BASE_HUE + 360) % 360));
-  const saturate = Math.max(0.35, Math.min(1.1, s0));
-  return `hue-rotate(${hueRotate}deg) saturate(${saturate.toFixed(2)})`;
+  return ambiance(rgb).towerFilter;
 }
 
 export function paletteFromAccent(hex: string) {
@@ -127,11 +150,10 @@ export function paletteFromAccent(hex: string) {
   // Fonds des cartes : teintés à proportion de la "force" de la couleur. Une
   // couleur pâle (rose très clair, bleu glacier…) donne des fonds presque
   // neutres au lieu d'un bordeaux ou d'un marine soutenu ; sans teinte → gris.
-  // Presque sans teinte : cartes gris neutre (comme l'aperçu), sans reflet rouge.
-  const neutral = grey || chroma < 0.06;
-  const bgSat = Math.min(0.3, Math.max(0.04, chroma * 1.4));
-  const bgElevated = neutral ? [18, 18, 22] : hslToRgb(h, bgSat, 0.09);
-  const bgElevated2 = neutral ? [30, 30, 34] : hslToRgb(h, bgSat, 0.13);
+  // Cartes, fond de page, aurore : même ambiance que l'aperçu.
+  const amb = ambiance(rgb);
+  const bgElevated = amb.bgElevated;
+  const bgElevated2 = amb.bgElevated2;
 
   return {
     400: lighter.join(" "),
@@ -140,6 +162,9 @@ export function paletteFromAccent(hex: string) {
     glow: (deep ?? base).join(" "),
     bgElevated: bgElevated.join(" "),
     bgElevated2: bgElevated2.join(" "),
+    // Design Glass : fond de page légèrement teinté et seconde lueur de l'aurore.
+    dgBg: amb.bg.join(" "),
+    dgAur2: amb.aur2,
     // Texte posé sur un bouton de la couleur d'accent : foncé si l'accent est clair.
     ink: l > 0.7 ? "26 20 32" : "255 255 255",
   };

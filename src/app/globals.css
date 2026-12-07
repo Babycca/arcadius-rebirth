@@ -1085,6 +1085,16 @@ html.opti-total.dglass .dg-boost.on { background: #fbbf2414 !important; }
   }
 }
 
+/* Ambiance de couleur comme l'aperçu : fond de page légèrement teinté et
+   seconde lueur de l'aurore dans une teinte voisine de la couleur choisie. */
+html.dglass body { background: rgb(var(--dg-bg, var(--bg-base))); }
+html.dglass .ambient-bg {
+  background:
+    radial-gradient(46vw circle at 18% 8%, rgb(var(--brand-glow) / 0.26), transparent 62%),
+    radial-gradient(38vw circle at 92% 30%, var(--dg-aur2, rgb(110 80 255 / 0.18)), transparent 62%),
+    radial-gradient(40vw circle at 45% 105%, rgb(var(--brand-600) / 0.2), transparent 62%);
+}
+
 /* ==========================================================================
    Flou (backdrop-filter) : la construction du site (Tailwind) supprime tout
    backdrop-filter qui n'est pas dans un bloc @supports. On les regroupe donc
