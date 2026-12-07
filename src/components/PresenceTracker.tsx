@@ -7,11 +7,12 @@ import { usePathname } from "next/navigation";
 const PING_INTERVAL_MS = 2 * 60 * 1000;
 // Au-delà de ce délai sans souris/clavier (ou onglet caché), la personne est
 // « inactive » : elle reste dans la liste avec un point jaune et « zZz ».
-const IDLE_AFTER_MS = 5 * 60 * 1000;
+const IDLE_AFTER_MS = 3 * 60 * 1000;
 // Pendant l'inactivité, un ping plus espacé (ménage la base de données)…
 const IDLE_PING_MS = 4 * 60 * 1000;
-// …et au-delà de 30 min d'inactivité, on arrête : la personne sort de la liste.
-const GONE_AFTER_MS = 30 * 60 * 1000;
+// …et au-delà de 10 min sans activité, on arrête : la personne sort de la liste
+// (la base de données peut alors s'endormir, comme avant).
+const GONE_AFTER_MS = 10 * 60 * 1000;
 
 // Ping discret qui alimente Agent.lastSeenAt (liste "en ligne" de
 // PresenceIndicator). On ne pinge QUE si l'onglet est affiché et que la
@@ -86,11 +87,23 @@ export default function PresenceTracker() {
     };
   }, [status]);
 
-  // Changement de page : on met à jour la page affichée aux admins, sans
-  // pinger plus d'une fois toutes les 20 s (ménage la base de données).
+  // Changement de page : on envoie la nouvelle page ~1,5 s après être arrivé
+  // (si on enchaîne plusieurs pages vite, seule la dernière est envoyée), et
+  // jamais plus d'une fois toutes les 5 s (ménage la base de données).
+  const pathTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     pathRef.current = pathname;
-    if (pingRef.current && document.visibilityState === "visible" && Date.now() - lastPingRef.current > 20 * 1000) pingRef.current();
+    if (pathTimerRef.current) clearTimeout(pathTimerRef.current);
+    const send = () => {
+      if (!pingRef.current || document.visibilityState !== "visible") return;
+      const wait = 5000 - (Date.now() - lastPingRef.current);
+      if (wait > 0) pathTimerRef.current = setTimeout(send, wait);
+      else pingRef.current();
+    };
+    pathTimerRef.current = setTimeout(send, 1500);
+    return () => {
+      if (pathTimerRef.current) clearTimeout(pathTimerRef.current);
+    };
   }, [pathname]);
 
   return null;
