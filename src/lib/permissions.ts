@@ -29,6 +29,9 @@ export const PERMISSION_DEFS = [
   { key: "sanctions", label: "Suivi des sanctions (ajouter/modifier)", group: "Absences & sanctions" },
   { key: "sanctionsSupprimer", label: "Supprimer une sanction", group: "Absences & sanctions" },
 
+  // Disponibilités
+  { key: "disponibilites", label: "Gérer les disponibilités des agents (remplir leurs horaires)", group: "Disponibilités" },
+
   // Journal
   { key: "journal", label: "Voir le journal d'activité", group: "Journal" },
 ] as const;

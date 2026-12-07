@@ -17,6 +17,7 @@ export const NAV_PAGES: { href: string; label: string }[] = [
   { href: "/estimation", label: "Estimation" },
   { href: "/formulaires", label: "Formulaires" },
   { href: "/mes-messages-prefaits", label: "Mes messages préfaits" },
+  { href: "/disponibilites", label: "Disponibilités" },
   { href: "/comptabilite/mes-ventes", label: "Mes ventes" },
   { href: "/comptabilite", label: "Comptabilité" },
   { href: "/comptabilite/depenses", label: "Dépenses" },

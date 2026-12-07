@@ -17,6 +17,7 @@ import {
   CalendarOff,
   ShieldAlert,
   ScrollText,
+  CalendarClock,
 } from "lucide-react";
 import type { PermissionKey } from "@/lib/permissions";
 
@@ -37,6 +38,7 @@ export const NAV_ITEMS: { href: string; icon: typeof Home; label: string; permis
   { href: "/estimation", icon: Calculator, label: "Estimation" },
   { href: "/formulaires", icon: FileText, label: "Formulaires" },
   { href: "/mes-messages-prefaits", icon: MessageSquareText, label: "Mes messages préfaits" },
+  { href: "/disponibilites", icon: CalendarClock, label: "Disponibilités" },
   { href: "/comptabilite/mes-ventes", icon: Receipt, label: "Mes ventes" },
   { href: "/comptabilite", icon: Wallet, label: "Comptabilité" },
   { href: "/comptabilite/depenses", icon: Receipt, label: "Dépenses", permissionKey: "depenses" },
