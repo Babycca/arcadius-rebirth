@@ -475,3 +475,87 @@ html.dglass .ambient-bg {
 html.dglass main a.card-hover.glass.rounded-xl { border-radius: 999px; padding-left: 16px; padding-right: 16px; }
 /* Gros chiffres des cartes en police large. */
 html.dglass .text-2xl.font-semibold { font-family: "Unbounded", var(--font-display), sans-serif; font-weight: 500; }
+
+/* =====================================================================
+   GLASS — passe générale sur toutes les pages
+   ===================================================================== */
+
+/* Champs de saisie et petits boutons qui utilisent .glass : style « champ »,
+   pas l'ombre des grands panneaux. */
+html.dglass input.glass,
+html.dglass textarea.glass,
+html.dglass select.glass,
+html.dglass button.glass {
+  background: rgb(255 255 255 / 0.045);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: none;
+  border-radius: 12px;
+  transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+}
+html.dglass input.glass:hover,
+html.dglass textarea.glass:hover,
+html.dglass select.glass:hover { border-color: rgb(255 255 255 / 0.18); }
+html.dglass input.glass:focus,
+html.dglass textarea.glass:focus,
+html.dglass select.glass:focus { background: rgb(var(--brand-500) / 0.06); }
+
+/* Boutons principaux (dégradé de la couleur) : plus arrondis, avec un halo et un reflet qui passe. */
+html.dglass [class*="bg-gradient-to-r"][class*="from-[rgb(var(--brand-500))]"] {
+  border-radius: 12px;
+  box-shadow: 0 10px 26px -12px rgb(var(--brand-glow) / 0.9);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+html.dglass [class*="bg-gradient-to-r"][class*="from-[rgb(var(--brand-500))]"]:hover {
+  box-shadow: 0 14px 32px -12px rgb(var(--brand-glow) / 1);
+  filter: brightness(1.08);
+}
+
+/* Petits cadres arrondis : un peu plus doux. */
+html.dglass .glass-strong.rounded-lg { border-radius: 14px; }
+html.dglass .glass.rounded-xl:not(input):not(textarea):not(select) { border-radius: 16px; }
+
+/* Tableaux (compta, admin, archives…) : en-têtes discrets, lignes qui s'éclairent au survol. */
+html.dglass table thead th {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+html.dglass table tbody tr { transition: background 0.2s; }
+html.dglass table tbody tr:hover td { background: rgb(var(--brand-500) / 0.06); }
+
+/* Fenêtres (confirmations, personnaliser, mot de passe…) et menus déroulants. */
+html.dglass .glass-popover {
+  border-radius: 20px;
+  border-color: rgb(255 255 255 / 0.12) !important;
+  box-shadow: 0 40px 90px -20px rgb(0 0 0 / 0.85), 0 0 50px -20px rgb(var(--brand-glow) / 0.5);
+}
+
+/* Interrupteurs on/off : légère lueur quand ils sont activés. */
+html.dglass button[class*="rounded-full"][class*="bg-[rgb(var(--brand-500))]"] {
+  box-shadow: 0 0 14px -2px rgb(var(--brand-glow) / 0.8);
+}
+
+/* Profil : grande photo avec un halo de la couleur. */
+html.dglass button.w-28.h-28 {
+  box-shadow: 0 0 0 3px rgb(var(--brand-500) / 0.55), 0 0 40px -6px rgb(var(--brand-glow) / 0.8);
+}
+
+/* Titres des cartes (« Dernières ventes », « Modifier »…) un peu plus présents. */
+html.dglass .glass-strong h2 { letter-spacing: -0.01em; }
+
+/* Petits badges de grade/rôle. */
+html.dglass [class*="rounded-full"][class*="text-xs"][class*="border"] { backdrop-filter: none; }
+
+/* Liens « > » des cartes : petite flèche qui avance au survol. */
+html.dglass a:hover > svg.lucide-chevron-right,
+html.dglass a:hover svg.lucide-chevron-right { transform: translateX(3px); transition: transform 0.25s; }
+
+/* Logo : brille un peu plus au survol. */
+html.dglass aside.dg-rail .dg-brand img { transition: width 0.4s, height 0.4s, transform 0.4s, filter 0.4s; }
+html.dglass aside.dg-rail .dg-brand img:hover { transform: scale(1.06) rotate(-4deg); filter: drop-shadow(0 0 12px rgb(var(--brand-500) / 0.95)) drop-shadow(0 0 28px rgb(var(--brand-500) / 0.55)) !important; }
+
+/* Optimisation : pas de reflets ni de halos sur les boutons. */
+html.opti-total [class*="bg-gradient-to-r"] { filter: none !important; }
