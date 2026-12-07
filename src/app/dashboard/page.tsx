@@ -39,6 +39,11 @@ export default async function DashboardPage() {
 
   let mySalary = 0;
   let mySalesCount = 0;
+  // Détail du salaire (carte vedette du design Glass).
+  let myPart = 0;
+  let myBonus = 0;
+  let myGrade = "";
+  let myRate = 0;
   let pinnedHrefs: string[] = [];
   let favoriteMessages: { id: string; content: string; groupName: string }[] = [];
   if (userId) {
@@ -75,12 +80,17 @@ export default async function DashboardPage() {
         prisma.commissionRule.findUnique({ where: { grade: me.grade } }),
         prisma.agentWeekBonus.findFirst({ where: { agentId: userId, ...weekWhere }, orderBy: { id: "desc" } }),
       ]);
-      mySalary = computeAgentPayroll(
+      const payroll = computeAgentPayroll(
         mySales,
         rule,
         bonus ? { enabled: bonus.enabled, amount: bonus.amount } : null,
         myGarageSales
-      ).salary;
+      );
+      mySalary = payroll.salary;
+      myPart = payroll.commission;
+      myBonus = payroll.bonusAmount;
+      myGrade = me.grade;
+      myRate = rule?.commissionRate ?? 0;
     }
   }
 
@@ -124,7 +134,67 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      {/* Design Glass : grande carte du salaire + chiffres de l'agence. */}
+      <div className="dg-only dg-bento mb-6">
+        <div className="card-hover glass-strong rounded-xl dg-hero border border-transparent">
+          <span className="flex items-center gap-2 text-xs text-[rgb(var(--muted))]">
+            <span className="w-8 h-8 rounded-lg bg-[rgb(var(--brand-500)/0.16)] flex items-center justify-center">
+              <Wallet size={15} className="text-[rgb(var(--brand-400))]" />
+            </span>
+            Mon salaire — semaine en cours
+          </span>
+          <span className="dg-big dg-hero-amount">
+            <span className="dg-cur">$</span>
+            {Math.round(mySalary).toLocaleString("fr-FR")}
+          </span>
+          <div className="dg-split">
+            <div>
+              <small>Ma part ({myRate} %)</small>
+              <b>${Math.round(myPart).toLocaleString("fr-FR")}</b>
+            </div>
+            <div>
+              <small>Prime de grade</small>
+              <b>${Math.round(myBonus).toLocaleString("fr-FR")}</b>
+            </div>
+            <div>
+              <small>Grade</small>
+              <b>{myGrade || "—"}</b>
+            </div>
+          </div>
+        </div>
+        <div className="card-hover glass-strong rounded-xl p-5 border border-transparent dg-a">
+          <span className="flex items-center gap-2 text-xs text-[rgb(var(--muted))]">
+            <span className="w-8 h-8 rounded-lg bg-[rgb(var(--brand-500)/0.16)] flex items-center justify-center">
+              <TrendingUp size={15} className="text-[rgb(var(--brand-400))]" />
+            </span>
+            Ventes de l&apos;agence cette semaine
+          </span>
+          <span className="dg-big">{salesCount}</span>
+          <span className="text-xs text-[rgb(var(--muted))]">ventes enregistrées depuis lundi</span>
+        </div>
+        <Link href="/comptabilite/mes-ventes" className="card-hover glass-strong rounded-xl p-5 border border-transparent dg-b">
+          <span className="flex items-center gap-2 text-xs text-[rgb(var(--muted))]">
+            <span className="w-8 h-8 rounded-lg bg-[rgb(var(--brand-500)/0.16)] flex items-center justify-center">
+              <Receipt size={15} className="text-[rgb(var(--brand-400))]" />
+            </span>
+            Mes ventes
+          </span>
+          <span className="dg-big">{mySalesCount}</span>
+          <span className="text-xs text-[rgb(var(--muted))]">cette semaine</span>
+        </Link>
+        <div className="card-hover glass-strong rounded-xl p-5 border border-transparent dg-c">
+          <span className="flex items-center gap-2 text-xs text-[rgb(var(--muted))]">
+            <span className="w-8 h-8 rounded-lg bg-[rgb(var(--brand-500)/0.16)] flex items-center justify-center">
+              <Wallet size={15} className="text-[rgb(var(--brand-400))]" />
+            </span>
+            Chiffre des factures
+          </span>
+          <span className="dg-big">${totalInvoices.toLocaleString("fr-FR")}</span>
+          <span className="text-xs text-[rgb(var(--muted))]">chiffre total des factures de l&apos;agence cette semaine</span>
+        </div>
+      </div>
+
+      <div className="og-only grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <Link
           href="/comptabilite/mes-ventes"
           className="card-hover glass-strong rounded-xl p-4 flex flex-col gap-2.5 border border-transparent"

@@ -423,3 +423,55 @@ html.dglass .og-avatar { display: none; }
 
 /* Punaises blanches. */
 html.dglass aside.dg-rail .group button { color: rgb(255 255 255 / 0.85); }
+
+/* ---------- Glass : éléments propres à un design ---------- */
+.dg-only { display: none !important; }
+html.dglass .og-only { display: none !important; }
+
+/* ---------- Glass : tableau de bord ---------- */
+html.dglass .dg-bento {
+  display: grid !important;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+}
+html.dglass .dg-bento > * { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+html.dglass .dg-hero { grid-column: span 5; grid-row: span 2; padding: 26px 28px; justify-content: center;
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgb(var(--brand-500) / 0.32), transparent 55%),
+    radial-gradient(380px circle at var(--mx, -999px) var(--my, -999px), rgb(var(--brand-500) / 0.14), transparent 45%),
+    rgb(var(--bg-elevated-2) / 0.7) !important; }
+html.dglass .dg-a { grid-column: span 4; }
+html.dglass .dg-b { grid-column: span 3; }
+html.dglass .dg-c { grid-column: span 7; }
+html.dglass .dg-big {
+  font-family: "Unbounded", var(--font-display), sans-serif;
+  font-weight: 500;
+  font-size: 28px;
+  line-height: 1.15;
+  margin-top: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.dglass .dg-hero-amount { font-size: clamp(34px, 3.4vw, 52px); margin-top: 18px; }
+html.dglass .dg-cur { font-size: 0.55em; vertical-align: 0.55em; opacity: 0.7; margin-right: 4px; }
+html.dglass .dg-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 20px; }
+html.dglass .dg-split > div { padding: 12px 14px; border-radius: 16px; background: rgb(255 255 255 / 0.04); border: 1px solid rgb(255 255 255 / 0.07); min-width: 0; }
+html.dglass .dg-split small { color: rgb(var(--muted)); font-size: 11px; }
+html.dglass .dg-split b { display: block; margin-top: 2px; font-family: "Unbounded", sans-serif; font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px) {
+  html.dglass .dg-hero, html.dglass .dg-a, html.dglass .dg-b, html.dglass .dg-c { grid-column: span 12; grid-row: auto; }
+}
+
+/* Glass : fond plus vivant, comme l'aperçu. */
+html.dglass body { background: rgb(var(--bg-base)); }
+html.dglass .ambient-bg {
+  background:
+    radial-gradient(1000px circle at 10% -5%, rgb(var(--brand-glow) / 0.38), transparent 60%),
+    radial-gradient(800px circle at 95% 25%, rgb(var(--brand-600) / 0.26), transparent 60%),
+    radial-gradient(1000px circle at 40% 110%, rgb(var(--brand-400) / 0.16), transparent 60%);
+}
+/* Raccourcis épinglés en pastilles arrondies. */
+html.dglass main a.card-hover.glass.rounded-xl { border-radius: 999px; padding-left: 16px; padding-right: 16px; }
+/* Gros chiffres des cartes en police large. */
+html.dglass .text-2xl.font-semibold { font-family: "Unbounded", var(--font-display), sans-serif; font-weight: 500; }
