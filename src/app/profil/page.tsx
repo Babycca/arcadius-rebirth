@@ -6,6 +6,7 @@ import { PageShell } from "@/components/PageShell";
 import PersonalizeThemeModal from "@/components/PersonalizeThemeModal";
 import ChangePasswordModal from "@/components/ChangePasswordModal";
 import ThemeColorsPreference from "@/components/ThemeColorsPreference";
+import OptimisationPreference from "@/components/OptimisationPreference";
 import ThemeAvatarFrame from "@/components/ThemeAvatarFrame";
 import {
   Palette,
@@ -283,6 +284,9 @@ export default function ProfilPage() {
         {/* Réglages du thème saisonnier : sur toute la largeur, sous les deux cartes. */}
         <div className="lg:col-span-2">
           <ThemeColorsPreference />
+        </div>
+        <div className="lg:col-span-2">
+          <OptimisationPreference />
         </div>
       </div>
 

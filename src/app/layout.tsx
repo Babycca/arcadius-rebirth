@@ -11,6 +11,10 @@ import { DialogProvider } from "@/components/DialogProvider";
 import { ToastProvider } from "@/components/ToastProvider";
 import { authOptions } from "@/lib/auth";
 import { paletteFromAccent, logoFilter } from "@/lib/theme-colors";
+import { prisma } from "@/lib/prisma";
+import { DESIGN_KEY, DESIGN_MODE_KEY, parseDesign, parseDesignMode, glassActive } from "@/lib/design-settings";
+import GlassEffects from "@/components/GlassEffects";
+import { optiKey, parseOpti } from "@/lib/optimisation";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -44,11 +48,32 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const palette = accentColor ? paletteFromAccent(accentColor) : null;
   const logoFilterValue = accentColor ? logoFilter(accentColor) : "none";
 
+  // Design du site (OG / Glass) décidé côté serveur : pas de « flash » de
+  // l'ancien design au chargement. Une seule petite requête par chargement.
+  // Même requête : niveau d'optimisation choisi par l'agent dans son profil.
+  let glass = false;
+  let opti = "aucune";
+  if (session?.user) {
+    const { role, id } = session.user as { role?: string; id?: string };
+    const keys = [DESIGN_KEY, DESIGN_MODE_KEY, ...(id ? [optiKey(id)] : [])];
+    const rows = await prisma.appSetting.findMany({ where: { key: { in: keys } } }).catch(() => []);
+    const get = (k: string) => rows.find((r) => r.key === k)?.value;
+    glass = glassActive(parseDesign(get(DESIGN_KEY)), parseDesignMode(get(DESIGN_MODE_KEY)), role === "ADMIN" || role === "SUPER_ADMIN");
+    if (id) opti = parseOpti(get(optiKey(id)));
+  }
+  const optiClass = opti === "aucune" ? "" : ` opti-${opti}`;
+
   return (
     <html
       lang="fr"
-      className={`${geistSans.variable} ${geistMono.variable} ${syne.variable} h-full antialiased dark`}
+      className={`${geistSans.variable} ${geistMono.variable} ${syne.variable} h-full antialiased dark${glass ? " dglass" : ""}${optiClass}`}
     >
+      <head>
+        {/* Police des titres du design Glass (chargée par le navigateur, pas pendant la construction du site). */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600&display=swap" />
+      </head>
       <body className="min-h-full flex flex-col">
         {palette && (
           <style
@@ -62,6 +87,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <ThemeAccent />
           <BackgroundScene />
           <PresenceTracker />
+          <GlassEffects />
           <SeasonalTheme />
           <DialogProvider>
             <ToastProvider>{children}</ToastProvider>

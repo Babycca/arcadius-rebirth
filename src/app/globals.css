@@ -233,3 +233,138 @@ input[type="number"]::-webkit-inner-spin-button {
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
 }
+
+/* =====================================================================
+   DESIGN « GLASS » — actif seulement quand <html> a la classe "dglass"
+   (Administration › Design du site). Ne change que l'apparence : même
+   mise en page, mêmes pages, mêmes données. Pas de pseudo-éléments sur les
+   cartes : ::before/::after restent libres pour les thèmes festifs.
+   ===================================================================== */
+
+/* Fond : aurore douce de la couleur choisie + une teinte voisine, fixe (léger). */
+html.dglass .ambient-bg {
+  background:
+    radial-gradient(900px circle at 12% 0%, rgb(var(--brand-glow) / 0.26), transparent 60%),
+    radial-gradient(700px circle at 92% 22%, rgb(var(--brand-600) / 0.18), transparent 60%),
+    radial-gradient(900px circle at 45% 105%, rgb(var(--brand-400) / 0.12), transparent 60%);
+}
+
+/* Titres : police large et moderne. */
+html.dglass .font-heading {
+  font-family: "Unbounded", var(--font-display), sans-serif;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* Grands panneaux (menu, fond des pages) : vrai verre dépoli. */
+html.dglass .glass {
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.01) 40%),
+    rgb(var(--bg-elevated) / 0.45);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 30px 60px -30px rgb(0 0 0 / 0.7);
+}
+@supports (backdrop-filter: blur(1px)) {
+  html.dglass [class*="w-72"].glass,
+  html.dglass main > .glass {
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+}
+html.dglass main > .glass { border-radius: 26px; }
+html.dglass [class*="w-72"].glass { border-radius: 26px; }
+
+/* Cartes : verre léger SANS flou (beaucoup plus fluide), reflet sur le bord
+   du haut et lumière de la couleur choisie qui suit la souris. */
+html.dglass .glass-strong {
+  background:
+    radial-gradient(380px circle at var(--mx, -999px) var(--my, -999px), rgb(var(--brand-500) / 0.14), transparent 45%),
+    linear-gradient(160deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.015) 45%),
+    rgb(var(--bg-elevated-2) / 0.62);
+  border: 1px solid rgb(255 255 255 / 0.09);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 24px 50px -28px rgb(0 0 0 / 0.75);
+}
+html.dglass .glass-strong.rounded-xl { border-radius: 20px; }
+html.dglass .card-hover {
+  transition: transform 0.35s cubic-bezier(.22, 1, .36, 1), border-color 0.3s ease, box-shadow 0.35s ease;
+}
+html.dglass .card-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgb(var(--brand-500) / 0.45);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 0 34px -8px rgb(var(--brand-glow) / 0.4), 0 30px 60px -30px rgb(0 0 0 / 0.85);
+}
+
+/* Champs : halo de la couleur choisie au focus. */
+html.dglass input:focus,
+html.dglass textarea:focus,
+html.dglass select:focus {
+  border-color: rgb(var(--brand-500) / 0.6) !important;
+  box-shadow: 0 0 0 4px rgb(var(--brand-500) / 0.14);
+}
+
+/* Boutons qui s'enfoncent légèrement au clic. */
+html.dglass button:active:not(:disabled) { transform: scale(0.97); }
+
+/* Arrivée douce de chaque page. */
+html.dglass main > .glass { animation: dglass-in 0.5s cubic-bezier(.22, 1, .36, 1); }
+@keyframes dglass-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Barre de défilement fine, de la couleur choisie. */
+html.dglass { scrollbar-width: thin; scrollbar-color: rgb(var(--brand-500) / 0.55) transparent; }
+html.dglass ::-webkit-scrollbar { width: 8px; height: 8px; }
+html.dglass ::-webkit-scrollbar-track { background: transparent; }
+html.dglass ::-webkit-scrollbar-thumb {
+  background: rgb(var(--brand-500) / 0.45);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* En-têtes de tableau qui restent visibles en faisant défiler. */
+html.dglass thead th { position: sticky; top: 0; z-index: 2; background: rgb(var(--bg-elevated-2) / 0.92); }
+
+/* Écran du téléphone : le menu reste un tiroir opaque. */
+@media (max-width: 767px) {
+  html.dglass [class*="w-72"].glass { background: rgb(var(--bg-elevated)); backdrop-filter: none; }
+}
+
+/* =====================================================================
+   OPTIMISATION (Mon profil) — réglage de chaque agent.
+   ===================================================================== */
+/* Faible : on retire ce qui coûte le plus (flou, lumière qui suit la souris,
+   neige/particules qui tombent, étoiles filantes), le reste ne change pas. */
+html.opti-faible *,
+html.opti-faible *::before,
+html.opti-faible *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.opti-faible .tdeco-canvas,
+html.opti-faible .shooting-star,
+html.opti-faible .tdeco-rays { display: none !important; }
+html.opti-faible.dglass .glass-strong { background: rgb(var(--bg-elevated-2) / 0.8); }
+html.opti-faible.dglass .glass { background: rgb(var(--bg-elevated) / 0.82); }
+html.opti-faible.dglass main > .glass { animation: none; }
+
+/* Totale : plus aucune animation, transition, ombre ni filtre — le site le
+   plus léger possible. Les décorations restent mais immobiles. */
+html.opti-total *,
+html.opti-total *::before,
+html.opti-total *::after {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html.opti-total .tdeco-canvas,
+html.opti-total .tdeco-ground,
+html.opti-total .tdeco-rays,
+html.opti-total .shooting-star,
+html.opti-total .twinkle-star { display: none !important; }
+html.opti-total .glass,
+html.opti-total .glass-strong { background: rgb(var(--bg-elevated-2)) !important; }
+html.opti-total .card-hover:hover { transform: none; }
