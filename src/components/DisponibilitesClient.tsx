@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CalendarClock, Clock, Pencil, Plus, X } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
+import LabeledSelect from "@/components/LabeledSelect";
 import { DISPO_DAYS, fmtMin, parseTime, type Slot } from "@/lib/disponibilites";
 
 type Agent = {
@@ -188,18 +189,7 @@ export default function DisponibilitesClient() {
                 {canEdit ? "Fiche horaires —" : "Mes horaires"}
               </h2>
               {canEdit && (
-                <select
-                  value={fiche.id}
-                  onChange={(e) => setFicheId(e.target.value)}
-                  className="glass rounded-lg px-2 py-1 text-sm font-medium outline-none"
-                  aria-label="Agent"
-                >
-                  {agents.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
+                <LabeledSelect value={fiche.id} options={agents.map((a) => ({ value: a.id, label: a.name }))} onChange={setFicheId} />
               )}
               <span className="ml-auto text-[11px] text-[rgb(var(--muted))]">
                 {canEdit ? "enregistré automatiquement ✓" : "lecture seule"}
