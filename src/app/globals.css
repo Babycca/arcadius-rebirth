@@ -1354,7 +1354,8 @@ html.dglass .dg-page.glass { backdrop-filter: none !important;}
   font-weight: 600;
   color: #fff;
 }
-.dsp-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+/* Photo : toujours un rond parfait, quelle que soit la taille de l'image d'origine. */
+.dsp-av img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; border-radius: 50%; object-fit: cover; }
 .dsp-av::after {
   content: "";
   position: absolute;
