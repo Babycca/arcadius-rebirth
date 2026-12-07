@@ -1053,6 +1053,38 @@ html.opti-total.dglass .dg-boost.on { background: #fbbf2414 !important; }
   html.dglass .dg-boost span, html.dglass .dg-boost .dg-bsw { opacity: 1; }
 }
 
+/* Menu ouvert : logo + « Arcadius » côte à côte, horloge en dessous (comme l'aperçu). */
+@media (min-width: 768px) {
+  html.dglass aside.dg-rail .dg-brand {
+    display: grid !important;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    justify-items: start;
+    column-gap: 12px;
+    text-align: left;
+    padding: 6px 6px 14px !important;
+  }
+  html.dglass aside.dg-rail .dg-brand > .tdeco-logo { grid-column: 1; grid-row: 1; zoom: 0.5 !important; }
+  html.dglass aside.dg-rail .dg-brand > span.font-heading {
+    grid-column: 2;
+    grid-row: 1;
+    font-family: "Unbounded", var(--font-display), sans-serif;
+    font-size: 18px !important;
+    font-weight: 600;
+    background-image: linear-gradient(90deg, #fff, rgb(var(--brand-400)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  html.dglass aside.dg-rail .dg-brand > p { display: none !important; }
+  html.dglass aside.dg-rail .dg-brand > div.dg-open { grid-column: 1 / -1; grid-row: 2; justify-self: center; margin-top: 10px; text-align: center; }
+  html.dglass aside.dg-rail .dg-brand > div.dg-open .text-xl { font-family: "Unbounded", var(--font-display), sans-serif; font-size: 22px; font-weight: 600; line-height: 1.2; }
+  html.dglass aside.dg-rail .dg-brand > div.dg-open .text-xs { font-size: 11px; text-transform: none; }
+  html.dglass aside.dg-rail .dg-pinned > p {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.08em; padding: 10px 14px 4px;
+  }
+}
+
 /* ==========================================================================
    Flou (backdrop-filter) : la construction du site (Tailwind) supprime tout
    backdrop-filter qui n'est pas dans un bloc @supports. On les regroupe donc
