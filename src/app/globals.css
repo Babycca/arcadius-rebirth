@@ -748,7 +748,7 @@ html.opti-faible.dglass .glass-strong { background: rgb(var(--bg-elevated-2) / 0
 
 /* 3. Bulles (raccourcis du tableau de bord, boutons du haut de
       l'Administration, Archive…) : pilules arrondies en verre, sans neige. */
-html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] {
+html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"]:not(.flex-1):not(.fixed *) {
   height: 40px;
   padding: 0 16px !important;
   display: inline-flex;
@@ -763,15 +763,15 @@ html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] {
   box-shadow: none;
   transition: transform 0.35s cubic-bezier(.22, 1, .36, 1), border-color 0.3s, box-shadow 0.35s, background 0.3s;
 }
-html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"]:hover {
+html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"]:not(.flex-1):not(.fixed *):hover {
   transform: translateY(-2px);
   border-color: rgb(var(--brand-500) / 0.5) !important;
   background: rgb(var(--brand-500) / 0.12) !important;
   box-shadow: 0 0 0 4px rgb(var(--brand-500) / 0.12), 0 10px 24px -12px rgb(var(--brand-500) / 0.6);
 }
-html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] svg { color: rgb(var(--brand-400)); flex-shrink: 0; }
-html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"]::before,
-html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"]::after { display: none !important; }
+html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"]:not(.flex-1):not(.fixed *) svg { color: rgb(var(--brand-400)); flex-shrink: 0; }
+html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"]:not(.flex-1):not(.fixed *)::before,
+html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"]:not(.flex-1):not(.fixed *)::after { display: none !important; }
 
 /* 4. Comptabilité : les chiffres en deux rangées qui remplissent la largeur,
       comme l'aperçu (8 cases, puis 5 cases + boutons Archive à droite). */
@@ -934,7 +934,7 @@ html.tdeco.dglass .glass-strong thead tr:first-child th { padding-top: 30px; }
   to { opacity: 1; transform: none; }
 }
 html.dglass main .glass-strong,
-html.dglass main :is(a, button).glass.rounded-xl[class*="py-2.5"] {
+html.dglass main :is(a, button).glass.rounded-xl[class*="py-2.5"]:not(.flex-1):not(.fixed *) {
   animation: dg-rise 0.8s cubic-bezier(.22, 1, .36, 1) backwards;
 }
 html.dglass main :nth-child(2) > .glass-strong, html.dglass main .glass-strong:nth-child(2) { animation-delay: 70ms; }
@@ -1201,8 +1201,8 @@ html.dglass:not(.opti-faible):not(.opti-total) button:has(> span.translate-x-5) 
 @keyframes dg-modal-out { to { opacity: 0; transform: scale(0.96); } }
 html.dglass:not(.opti-faible):not(.opti-total) .fixed.inset-0.flex.items-center.justify-center { animation: dg-ovl-in 0.25s ease; }
 html.dglass:not(.opti-faible):not(.opti-total) .fixed.inset-0.flex.items-center.justify-center > * { animation: dg-modal-in 0.35s cubic-bezier(.22, 1, .36, 1); }
-.fixed.inset-0.flex.items-center.justify-center.dg-closing { animation: dg-ovl-out 0.25s ease forwards; }
-.fixed.inset-0.flex.items-center.justify-center.dg-closing > * { animation: dg-modal-out 0.25s ease forwards; }
+html .fixed.inset-0.flex.items-center.justify-center.dg-closing { animation: dg-ovl-out 0.25s ease forwards !important; }
+html .fixed.inset-0.flex.items-center.justify-center.dg-closing > * { animation: dg-modal-out 0.25s ease forwards !important; }
 
 /* Flèches des sections pliables : tournent en douceur. */
 html.dglass svg.lucide-chevron-down, html.dglass svg.lucide-chevron-right { transition: transform 0.3s cubic-bezier(.22, 1, .36, 1); }
@@ -1285,7 +1285,7 @@ html.opti-total *::after { backdrop-filter: none !important;}
   html.dglass .glass-strong .glass-strong { backdrop-filter: none;}
   html.opti-faible.dglass .glass-strong,
 html.opti-total.dglass .glass-strong { backdrop-filter: none !important;}
-  html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] {
+  html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"]:not(.flex-1):not(.fixed *) {
     backdrop-filter: blur(5px);
     transition: transform 0.35s cubic-bezier(.22, 1, .36, 1), border-color 0.3s, box-shadow 0.35s, background 0.3s, backdrop-filter 0.5s ease;
   }
@@ -1299,7 +1299,7 @@ html.dglass .dg-page.glass { backdrop-filter: none !important;}
   /* Pendant le défilement, le flou des cartes est mis en pause (il serait
      recalculé à chaque image) et revient dès que la page s'arrête. */
   html.dglass.dg-scrolling .glass-strong,
-  html.dglass.dg-scrolling :is(a, button).glass.rounded-xl[class*="py-2.5"] {
+  html.dglass.dg-scrolling :is(a, button).glass.rounded-xl[class*="py-2.5"]:not(.flex-1):not(.fixed *) {
     /* blur(0) (et non « none ») pour que le passage se fasse en fondu, pas d'un coup. */
     backdrop-filter: blur(0px) !important;
     transition: transform 0.35s cubic-bezier(.22, 1, .36, 1), border-color 0.3s, box-shadow 0.35s, background 0.3s, backdrop-filter 0.25s ease;
@@ -1307,5 +1307,5 @@ html.dglass .dg-page.glass { backdrop-filter: none !important;}
   /* Optimisation « Faible » : plus de flou sur les cartes et les bulles,
      seul le menu garde le sien. */
   html.opti-flou.dglass .glass-strong,
-  html.opti-flou.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] { backdrop-filter: none !important; transition: none; }
+  html.opti-flou.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"]:not(.flex-1):not(.fixed *) { backdrop-filter: none !important; transition: none; }
 }
