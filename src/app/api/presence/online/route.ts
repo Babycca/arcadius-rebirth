@@ -36,7 +36,9 @@ export async function GET() {
       const id = r.key.slice("presence-page:".length);
       const isIdle = r.value.endsWith("#idle");
       idle[id] = isIdle;
-      pages[id] = pageLabel(isIdle ? r.value.slice(0, -"#idle".length) : r.value);
+      const path = isIdle ? r.value.slice(0, -"#idle".length) : r.value;
+      // Page hors du menu (ex. une fiche) : on montre au moins son adresse.
+      pages[id] = pageLabel(path) ?? (path || null);
     }
   }
 

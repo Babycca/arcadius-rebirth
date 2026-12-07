@@ -124,7 +124,11 @@ export default function PresenceIndicator({ variant = "top" }: { variant?: "top"
                       </span>
                       <span className="flex-1 min-w-0">
                         <span className={`block text-xs truncate ${a.idle ? "text-[rgb(var(--muted))]" : ""}`}>{a.name}</span>
-                        {a.page && <span className="block text-[10px] text-[rgb(var(--muted))] truncate">{a.page}</span>}
+                        {a.page !== undefined && (
+                          <span className="block text-[10px] text-[rgb(var(--muted))] truncate">
+                            {a.page ?? "Page inconnue (ancienne version ouverte)"}
+                          </span>
+                        )}
                       </span>
                       {a.idle && <span className="text-[10px] text-amber-300/80 shrink-0">inactif</span>}
                     </div>
