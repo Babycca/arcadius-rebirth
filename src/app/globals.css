@@ -312,7 +312,9 @@ html.dglass main > .glass { animation: dglass-in 0.5s cubic-bezier(.22, 1, .36, 
 }
 
 /* Barre de défilement fine, de la couleur choisie. */
-html.dglass { scrollbar-width: thin; scrollbar-color: rgb(var(--brand-500) / 0.55) transparent; }
+/* Pas de barre de défilement de page en Glass : les décors collent au bord droit. */
+html.dglass { scrollbar-width: none; }
+html.dglass::-webkit-scrollbar { display: none; width: 0; }
 html.dglass ::-webkit-scrollbar { width: 8px; height: 8px; }
 html.dglass ::-webkit-scrollbar-track { background: transparent; }
 html.dglass ::-webkit-scrollbar-thumb {
@@ -416,8 +418,6 @@ html.dglass .og-avatar { display: none; }
 
   /* Logo plus petit quand le menu est fermé. */
   html.dglass aside.dg-rail .dg-brand { padding-bottom: 12px; }
-  html.dglass aside.dg-rail .dg-brand img { width: 44px; height: 44px; transition: width 0.4s, height 0.4s; }
-  html.dglass aside.dg-rail:hover .dg-brand img { width: 64px; height: 64px; }
   html.dglass aside.dg-rail .dg-foot { padding-left: 4px; }
 }
 
@@ -425,7 +425,7 @@ html.dglass .og-avatar { display: none; }
 html.dglass aside.dg-rail .group button { color: rgb(255 255 255 / 0.85); }
 
 /* ---------- Glass : éléments propres à un design ---------- */
-.dg-only { display: none !important; }
+html:not(.dglass) .dg-only { display: none !important; }
 html.dglass .og-only { display: none !important; }
 
 /* ---------- Glass : tableau de bord ---------- */
@@ -585,6 +585,142 @@ html.dglass .dg-dupe { display: none !important; }
     box-shadow: inset 0 0 0 1px rgb(var(--brand-500) / 0.45), 0 0 18px -6px rgb(var(--brand-glow) / 0.6);
   }
   /* Ouvert : logo + nom côte à côte, horloge en dessous (comme l'aperçu). */
-  html.dglass aside.dg-rail:hover .dg-brand img { width: 52px; height: 52px; }
   html.dglass aside.dg-rail .dg-brand .font-heading { font-size: 20px; }
 }
+
+/* ==========================================================================
+   Glass — étape 6 : corrections après comparaison avec l'aperçu
+   ========================================================================== */
+
+/* 1. Plus de grand panneau transparent derrière les cartes : les cartes
+      flottent directement sur le fond, comme dans l'aperçu. */
+html.dglass main > .glass {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.dglass main > .glass::before,
+html.dglass main > .glass::after { display: none !important; }
+@media (min-width: 768px) {
+  html.dglass main > .glass { padding-left: 8px; padding-right: 8px; padding-top: 16px; }
+}
+
+/* 2. Décors du bas (bâtiments, bonhomme de neige…) DERRIÈRE les cartes. */
+html.dglass .tdeco-ground { z-index: -1; }
+
+/* 3. Menu : pas de neige sur la barre fine (l'aperçu n'en a pas), icônes
+      bien centrées, logo + chapeau réduits ensemble (proportions gardées). */
+html.dglass aside.dg-rail::before,
+html.dglass aside.dg-rail::after { display: none !important; }
+@media (min-width: 768px) {
+  html.dglass aside.dg-rail { padding-top: 22px; }
+  /* Icône 17px centrée dans la barre de 56px utiles. */
+  html.dglass aside.dg-rail a { padding-left: 19px !important; padding-right: 12px !important; }
+  html.dglass aside.dg-rail .group,
+  html.dglass aside.dg-rail [class*="gap-1"] { gap: 2px; }
+  /* Logo et chapeau : on réduit le tout d'un bloc, le chapeau reste bien posé. */
+  html.dglass aside.dg-rail .tdeco-logo { zoom: 0.55; transition: zoom 0.4s cubic-bezier(.22, 1, .36, 1); }
+  html.dglass aside.dg-rail:hover .tdeco-logo { zoom: 0.8; }
+  html.dglass aside.dg-rail .dg-brand { padding-left: 0; padding-right: 0; }
+  /* Bas du menu : seulement la photo, centrée, quand le menu est fermé. */
+  html.dglass aside.dg-rail:not(:hover) .dg-foot { justify-content: center; padding-left: 0; }
+  html.dglass aside.dg-rail:not(:hover) .dg-foot > a { display: none; }
+}
+
+/* 4. Titres des cartes comme l'aperçu : petit texte discret + icône dans un carré. */
+html.dglass .glass-strong h2.font-medium.flex {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgb(var(--muted));
+  gap: 10px;
+}
+html.dglass .glass-strong h2.font-medium.flex > svg {
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 10px;
+  background: rgb(var(--brand-500) / 0.14);
+  border: 1px solid rgb(var(--brand-500) / 0.25);
+}
+
+/* 5. Bouton « Enregistrer la vente » : grand, dégradé, reflet qui passe. */
+html.dglass .dg-cta {
+  position: relative;
+  overflow: hidden;
+  height: 48px;
+  margin-top: 4px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 14px;
+  color: rgb(var(--brand-ink, 255 255 255));
+  background: linear-gradient(90deg, rgb(var(--brand-500)), rgb(var(--brand-600)));
+  box-shadow: 0 10px 30px -10px rgb(var(--brand-500) / 0.8);
+  transition: transform 0.2s, box-shadow 0.3s, filter 0.3s;
+}
+html.dglass .dg-cta:hover { box-shadow: 0 14px 40px -10px rgb(var(--brand-500)); filter: brightness(1.08); }
+html.dglass .dg-cta:active { transform: scale(0.97); }
+html.dglass .dg-cta:disabled { opacity: 0.6; }
+html.dglass .dg-cta::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  left: -60%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+  transform: skewX(-20deg);
+  animation: dg-sheen 3.5s infinite;
+}
+@keyframes dg-sheen { 60%, 100% { left: 130%; } }
+
+/* 6. Lumière qui suit la souris (calques créés par GlassEffects). */
+.dg-spot, .dg-light { display: none; }
+html.dglass .dg-spot {
+  display: block;
+  position: fixed;
+  left: -310px;
+  top: -310px;
+  width: 620px;
+  height: 620px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle, rgb(var(--brand-500) / 0.16), transparent 60%);
+  will-change: transform;
+}
+html.dglass .dg-light {
+  display: block;
+  position: fixed;
+  pointer-events: none;
+  z-index: 56;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+html.dglass .dg-light.on { opacity: 1; }
+/* Lueur douce à l'intérieur… */
+html.dglass .dg-light::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--lx) var(--ly), rgb(var(--brand-500) / 0.16), transparent 45%);
+  mix-blend-mode: screen;
+}
+/* …et liseré lumineux sur le bord de la carte. */
+html.dglass .dg-light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(300px circle at var(--lx) var(--ly), rgb(var(--brand-400) / 0.95), transparent 50%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+html.opti-faible .dg-spot,
+html.opti-total .dg-spot,
+html.opti-total .dg-light { display: none !important; }
+html.opti-total .dg-cta::before { display: none; }

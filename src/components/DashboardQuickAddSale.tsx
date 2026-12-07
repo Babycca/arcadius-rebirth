@@ -62,7 +62,7 @@ export default function DashboardQuickAddSale() {
         <button
           type="submit"
           disabled={saving}
-          className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[rgb(var(--brand-500))] to-[rgb(var(--brand-600))] hover:brightness-110 transition-all disabled:opacity-60 shrink-0"
+          className="og-only flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[rgb(var(--brand-500))] to-[rgb(var(--brand-600))] hover:brightness-110 transition-all disabled:opacity-60 shrink-0"
         >
           <Plus size={13} />
           {saving ? "…" : "Ajouter"}
@@ -109,6 +109,10 @@ export default function DashboardQuickAddSale() {
           placeholder="Téléphone"
           className="glass rounded-lg px-3 py-2 text-sm outline-none"
         />
+        {/* Design Glass : grand bouton lumineux en bas, comme dans l'aperçu. */}
+        <button type="submit" disabled={saving} className="dg-only dg-cta col-span-2">
+          {saving ? "Enregistrement…" : "Enregistrer la vente"}
+        </button>
       </div>
     </form>
   );
