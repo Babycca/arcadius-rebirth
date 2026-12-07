@@ -68,6 +68,7 @@ function NavItem({
   active,
   pinned,
   onTogglePin,
+  dupe,
 }: {
   href: string;
   icon: typeof Home;
@@ -75,9 +76,10 @@ function NavItem({
   active: boolean;
   pinned?: boolean;
   onTogglePin?: () => void;
+  dupe?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-1 group">
+    <div className={`flex items-center gap-1 group${dupe ? " dg-dupe" : ""}`}>
       <Link
         href={href}
         className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all flex-1 min-w-0 ${
@@ -297,7 +299,7 @@ export function Sidebar() {
 
       <div className="flex-1 flex flex-col gap-1">
         {pinnedPages.length > 0 && (
-          <div className="mb-2 pb-2 border-b border-white/[0.08] flex flex-col gap-1">
+          <div className="dg-pinned mb-2 pb-2 border-b border-white/[0.08] flex flex-col gap-1">
             <p className="dg-open text-[10px] uppercase tracking-wide text-[rgb(var(--muted))] px-3 mb-0.5">
               Épinglés
             </p>
@@ -327,6 +329,7 @@ export function Sidebar() {
               icon,
               label,
               active: href === "/comptabilite/archive" ? pathname.startsWith(href) : pathname === href,
+              pinned: pinnedPages.includes(href),
             }))}
             canEdit={canEdit}
             onReorder={handleReorder}
@@ -344,6 +347,7 @@ export function Sidebar() {
                 active={active}
                 pinned={pinnedPages.includes(href)}
                 onTogglePin={() => togglePin(href)}
+                dupe={pinnedPages.includes(href)}
               />
             );
           })

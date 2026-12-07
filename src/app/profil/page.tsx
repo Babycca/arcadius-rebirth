@@ -7,6 +7,7 @@ import PersonalizeThemeModal from "@/components/PersonalizeThemeModal";
 import ChangePasswordModal from "@/components/ChangePasswordModal";
 import ThemeColorsPreference from "@/components/ThemeColorsPreference";
 import OptimisationPreference from "@/components/OptimisationPreference";
+import DisplaySizePreference from "@/components/DisplaySizePreference";
 import ThemeAvatarFrame from "@/components/ThemeAvatarFrame";
 import {
   Palette,
@@ -233,6 +234,8 @@ export default function ProfilPage() {
               />
             </button>
           </div>
+
+          <DisplaySizePreference />
         </div>
 
 

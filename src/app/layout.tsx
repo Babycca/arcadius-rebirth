@@ -15,6 +15,7 @@ import { prisma } from "@/lib/prisma";
 import { DESIGN_KEY, DESIGN_MODE_KEY, parseDesign, parseDesignMode, glassActive } from "@/lib/design-settings";
 import GlassEffects from "@/components/GlassEffects";
 import { optiKey, parseOpti } from "@/lib/optimisation";
+import { sizeKey, parseSize, SIZE_ZOOM } from "@/lib/display-size";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -53,13 +54,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Même requête : niveau d'optimisation choisi par l'agent dans son profil.
   let glass = false;
   let opti = "aucune";
+  let zoom = SIZE_ZOOM.normale;
   if (session?.user) {
     const { role, id } = session.user as { role?: string; id?: string };
-    const keys = [DESIGN_KEY, DESIGN_MODE_KEY, ...(id ? [optiKey(id)] : [])];
+    const keys = [DESIGN_KEY, DESIGN_MODE_KEY, ...(id ? [optiKey(id), sizeKey(id)] : [])];
     const rows = await prisma.appSetting.findMany({ where: { key: { in: keys } } }).catch(() => []);
     const get = (k: string) => rows.find((r) => r.key === k)?.value;
     glass = glassActive(parseDesign(get(DESIGN_KEY)), parseDesignMode(get(DESIGN_MODE_KEY)), role === "ADMIN" || role === "SUPER_ADMIN");
     if (id) opti = parseOpti(get(optiKey(id)));
+    if (id) zoom = SIZE_ZOOM[parseSize(get(sizeKey(id)))];
   }
   const optiClass = opti === "aucune" ? "" : ` opti-${opti}`;
 
@@ -67,6 +70,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="fr"
       className={`${geistSans.variable} ${geistMono.variable} ${syne.variable} h-full antialiased dark${glass ? " dglass" : ""}${optiClass}`}
+      style={{ "--dg-zoom": String(zoom) } as import("react").CSSProperties}
     >
       <head>
         {/* Police des titres du design Glass (chargée par le navigateur, pas pendant la construction du site). */}

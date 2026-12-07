@@ -17,7 +17,7 @@ import { CSS } from "@dnd-kit/utilities";
 import Link from "next/link";
 import { GripVertical, type LucideIcon } from "lucide-react";
 
-type NavEntry = { href: string; icon: LucideIcon; label: string; active: boolean };
+type NavEntry = { href: string; icon: LucideIcon; label: string; active: boolean; pinned?: boolean };
 
 function SortableNavItem({
   href,
@@ -25,12 +25,14 @@ function SortableNavItem({
   label,
   active,
   canEdit,
+  pinned,
 }: {
   href: string;
   icon: LucideIcon;
   label: string;
   active: boolean;
   canEdit: boolean;
+  pinned?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: href });
   const style = {
@@ -40,7 +42,7 @@ function SortableNavItem({
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="flex items-center gap-1">
+    <div ref={setNodeRef} style={style} className={`flex items-center gap-1${pinned ? " dg-dupe" : ""}`}>
       {canEdit && (
         <button
           {...attributes}
@@ -59,7 +61,7 @@ function SortableNavItem({
         }`}
       >
         <Icon size={17} />
-        {label}
+        <span className="truncate">{label}</span>
       </Link>
     </div>
   );
@@ -89,8 +91,8 @@ export default function SidebarSortableNav({
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <SortableContext items={items.map((n) => n.href)} strategy={verticalListSortingStrategy}>
-        {items.map(({ href, icon, label, active }) => (
-          <SortableNavItem key={href} href={href} icon={icon} label={label} active={active} canEdit={canEdit} />
+        {items.map(({ href, icon, label, active, pinned }) => (
+          <SortableNavItem key={href} href={href} icon={icon} label={label} active={active} canEdit={canEdit} pinned={pinned} />
         ))}
       </SortableContext>
     </DndContext>
