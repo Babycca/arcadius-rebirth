@@ -20,6 +20,7 @@ import {
   Building2,
   Award,
   Wallet,
+  Check,
 } from "lucide-react";
 
 type Payroll = {
@@ -79,6 +80,7 @@ export default function ProfilPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phone }),
     });
+    setProfile((p) => (p ? { ...p, phone } : p));
     setSavedMsg(true);
     setTimeout(() => setSavedMsg(false), 1500);
   }
@@ -167,19 +169,28 @@ export default function ProfilPage() {
           <h2 className="text-sm font-medium">Modifier</h2>
 
           <div>
-            <label className="flex items-center gap-2 text-xs text-[rgb(var(--muted))] mb-1.5">
+            <label className="og-only flex items-center gap-2 text-xs text-[rgb(var(--muted))] mb-1.5">
               <Phone size={13} /> Téléphone
             </label>
             <div className="flex gap-2">
-              <input
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="—"
-                className="glass rounded-lg px-3 py-2 text-sm flex-1 outline-none"
-              />
+              {/* Design Glass : étiquette dans le champ + coche verte quand le numéro est enregistré. */}
+              <div className="dg-field relative flex-1 min-w-0 flex">
+                <input
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="—"
+                  className={`glass rounded-lg px-3 py-2 text-sm flex-1 min-w-0 outline-none${phone ? " dg-filled" : ""}`}
+                />
+                <span className="dg-only dg-float">Téléphone</span>
+                {phone && phone === (profile?.phone ?? "") && (
+                  <span className="dg-only dg-ok-mark">
+                    <Check size={12} strokeWidth={3} />
+                  </span>
+                )}
+              </div>
               <button
                 onClick={savePhone}
-                className="rounded-lg px-3 py-2 text-xs font-medium text-white bg-gradient-to-r from-[rgb(var(--brand-500))] to-[rgb(var(--brand-600))] hover:brightness-110 transition-all"
+                className="dg-okbtn rounded-lg px-3 py-2 text-xs font-medium text-white bg-gradient-to-r from-[rgb(var(--brand-500))] to-[rgb(var(--brand-600))] hover:brightness-110 transition-all"
               >
                 {savedMsg ? "✓" : "OK"}
               </button>
