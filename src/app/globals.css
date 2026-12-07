@@ -1133,20 +1133,31 @@ html.opti-total *::before,
 html.opti-total *::after { backdrop-filter: none !important;}
   html.dglass [class*="rounded-full"][class*="text-xs"][class*="border"] { backdrop-filter: none; }
   html.dglass main > .glass { backdrop-filter: none !important;}
-  html.dglass .glass-strong { backdrop-filter: blur(6px);}
+  html.dglass .glass-strong {
+    backdrop-filter: blur(5px);
+    /* Le flou revient en douceur quand on arrête de défiler. */
+    transition: transform 0.35s cubic-bezier(.22, 1, .36, 1), border-color 0.3s, box-shadow 0.35s, backdrop-filter 0.5s ease;
+  }
   html.dglass .glass-strong .glass-strong { backdrop-filter: none;}
   html.opti-faible.dglass .glass-strong,
 html.opti-total.dglass .glass-strong { backdrop-filter: none !important;}
-  html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] { backdrop-filter: blur(6px);}
+  html.dglass :is(a, button).glass.rounded-xl[class*="py-2.5"] {
+    backdrop-filter: blur(5px);
+    transition: transform 0.35s cubic-bezier(.22, 1, .36, 1), border-color 0.3s, box-shadow 0.35s, background 0.3s, backdrop-filter 0.5s ease;
+  }
   html.dglass .glass-strong:has(.fixed),
 html.dglass .card-hover:has(.fixed) { backdrop-filter: none !important;}
   html.dglass .dg-page,
 html.dglass .dg-page.glass { backdrop-filter: none !important;}
   @media (min-width: 768px) {
-    html.dglass aside.dg-rail { backdrop-filter: blur(8px);}
+    html.dglass aside.dg-rail { backdrop-filter: blur(7px);}
   }
   /* Pendant le défilement, le flou des cartes est mis en pause (il serait
      recalculé à chaque image) et revient dès que la page s'arrête. */
   html.dglass.dg-scrolling .glass-strong,
-  html.dglass.dg-scrolling :is(a, button).glass.rounded-xl[class*="py-2.5"] { backdrop-filter: none !important; }
+  html.dglass.dg-scrolling :is(a, button).glass.rounded-xl[class*="py-2.5"] {
+    /* blur(0) (et non « none ») pour que le passage se fasse en fondu, pas d'un coup. */
+    backdrop-filter: blur(0px) !important;
+    transition: transform 0.35s cubic-bezier(.22, 1, .36, 1), border-color 0.3s, box-shadow 0.35s, background 0.3s, backdrop-filter 0.25s ease;
+  }
 }

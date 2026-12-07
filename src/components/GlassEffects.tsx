@@ -150,7 +150,7 @@ export default function GlassEffects() {
       if (!root.classList.contains("dglass")) return;
       if (!root.classList.contains("dg-scrolling")) root.classList.add("dg-scrolling");
       clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(() => root.classList.remove("dg-scrolling"), 160);
+      scrollTimer = setTimeout(() => root.classList.remove("dg-scrolling"), 220);
     }
     window.addEventListener("scroll", onScroll, { passive: true, capture: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
