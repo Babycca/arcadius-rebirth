@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logActivity } from "@/lib/audit-log";
 import { hasServerPermission } from "@/lib/permissions-server";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -17,7 +18,22 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (typeof body?.color === "string") data.color = body.color.trim();
   if (typeof body?.emoji === "string" && body.emoji.trim()) data.emoji = body.emoji.trim();
 
+  const before = await prisma.reservedZoneCategory.findUnique({ where: { id } });
   const category = await prisma.reservedZoneCategory.update({ where: { id }, data });
+  const changes: string[] = [];
+  if (before && before.name !== category.name) changes.push(`renommée « ${before.name} » → « ${category.name} »`);
+  if (before && before.color !== category.color) changes.push(`couleur ${before.color} → ${category.color}`);
+  if (before && before.emoji !== category.emoji) changes.push(`icône ${before.emoji} → ${category.emoji}`);
+  if (changes.length) {
+    await logActivity({
+      actorId: user?.id ?? null,
+      actorName: (session.user as { name?: string | null }).name ?? "?",
+      action: "UPDATE",
+      entityType: "Carte des zones",
+      entityId: id,
+      summary: `Catégorie de la carte « ${category.name} » : ${changes.join(", ")}`,
+    });
+  }
   return NextResponse.json(category);
 }
 
@@ -35,6 +51,14 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       { status: 409 }
     );
   }
-  await prisma.reservedZoneCategory.delete({ where: { id } });
+  const removed = await prisma.reservedZoneCategory.delete({ where: { id } });
+  await logActivity({
+    actorId: user?.id ?? null,
+    actorName: (session.user as { name?: string | null }).name ?? "?",
+    action: "DELETE",
+    entityType: "Carte des zones",
+    entityId: id,
+    summary: `Catégorie de la carte « ${removed.name} » supprimée`,
+  });
   return NextResponse.json({ ok: true });
 }

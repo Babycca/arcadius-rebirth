@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logActivity } from "@/lib/audit-log";
 import { hasServerPermission } from "@/lib/permissions-server";
 import { compressImage } from "@/lib/compress-image";
 import { uploadToR2 } from "@/lib/r2";
@@ -49,6 +50,17 @@ export async function POST(req: NextRequest) {
 
   const zone = await prisma.reservedZone.create({
     data: { name, categoryId, geometry, photoUrl, createdById: userId ?? null },
+  });
+
+  // Journal d'activité.
+  const cat = await prisma.reservedZoneCategory.findUnique({ where: { id: categoryId }, select: { name: true } });
+  await logActivity({
+    actorId: userId ?? null,
+    actorName: session.user.name ?? "?",
+    action: "CREATE",
+    entityType: "Carte des zones",
+    entityId: zone.id,
+    summary: `Zone « ${name} » ajoutée sur la carte (${cat?.name ?? categoryId})${photoUrl ? ", avec photo" : ""}`,
   });
 
   return NextResponse.json(zone, { status: 201 });

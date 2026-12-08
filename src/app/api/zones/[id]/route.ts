@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logActivity } from "@/lib/audit-log";
 import { hasServerPermission } from "@/lib/permissions-server";
 import { compressImage } from "@/lib/compress-image";
 import { uploadToR2, deleteFromR2 } from "@/lib/r2";
@@ -48,6 +49,33 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (previous?.photoUrl && previous.photoUrl !== zone.photoUrl) {
     await deleteFromR2(previous.photoUrl);
   }
+
+  // Journal d'activité : ce qui a changé sur la zone.
+  const changes: string[] = [];
+  if (previous && previous.name !== zone.name) changes.push(`renommée « ${previous.name} » → « ${zone.name} »`);
+  if (previous && previous.categoryId !== zone.categoryId) {
+    const cats = await prisma.reservedZoneCategory.findMany({
+      where: { id: { in: [previous.categoryId, zone.categoryId] } },
+      select: { id: true, name: true },
+    });
+    const nm = (cid: string) => cats.find((c) => c.id === cid)?.name ?? cid;
+    changes.push(`catégorie ${nm(previous.categoryId)} → ${nm(zone.categoryId)}`);
+  }
+  if (previous && geometry && previous.geometry !== zone.geometry) changes.push("forme ou position modifiée");
+  if (previous && previous.photoUrl !== zone.photoUrl) {
+    changes.push(!zone.photoUrl ? "photo retirée" : previous.photoUrl ? "photo changée" : "photo ajoutée");
+  }
+  if (changes.length) {
+    const user = session.user as { id?: string; name?: string | null };
+    await logActivity({
+      actorId: user.id ?? null,
+      actorName: user.name ?? "?",
+      action: "UPDATE",
+      entityType: "Carte des zones",
+      entityId: zone.id,
+      summary: `Zone « ${zone.name} » : ${changes.join(", ")}`,
+    });
+  }
   return NextResponse.json(zone);
 }
 
@@ -59,5 +87,17 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const existing = await prisma.reservedZone.findUnique({ where: { id } });
   await prisma.reservedZone.delete({ where: { id } });
   if (existing?.photoUrl) await deleteFromR2(existing.photoUrl);
+  if (existing) {
+    const cat = await prisma.reservedZoneCategory.findUnique({ where: { id: existing.categoryId }, select: { name: true } });
+    const user = session.user as { id?: string; name?: string | null };
+    await logActivity({
+      actorId: user.id ?? null,
+      actorName: user.name ?? "?",
+      action: "DELETE",
+      entityType: "Carte des zones",
+      entityId: id,
+      summary: `Zone « ${existing.name} » supprimée de la carte (${cat?.name ?? existing.categoryId})`,
+    });
+  }
   return NextResponse.json({ ok: true });
 }

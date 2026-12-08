@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logActivity } from "@/lib/audit-log";
 import { hasServerPermission } from "@/lib/permissions-server";
 
 export async function GET() {
@@ -36,6 +37,14 @@ export async function POST(req: NextRequest) {
   const count = await prisma.reservedZoneCategory.count();
   const category = await prisma.reservedZoneCategory.create({
     data: { id, name, color, order: count },
+  });
+  await logActivity({
+    actorId: user?.id ?? null,
+    actorName: (session.user as { name?: string | null }).name ?? "?",
+    action: "CREATE",
+    entityType: "Carte des zones",
+    entityId: category.id,
+    summary: `Catégorie de la carte « ${name} » créée (${color})`,
   });
   return NextResponse.json(category, { status: 201 });
 }
