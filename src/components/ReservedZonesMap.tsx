@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "leaflet-draw/dist/leaflet.draw.css";
@@ -13,6 +13,7 @@ import {
   type ReservedZoneCategory,
 } from "@/lib/reserved-zone-categories";
 import { useCanEdit } from "@/lib/use-can-edit";
+import { zonesEditStore } from "@/lib/zones-edit-store";
 
 type ZoneRecord = {
   id: string;
@@ -190,8 +191,11 @@ function ConfirmDeleteModal({
   );
 }
 
-export default function ReservedZonesMap() {
-  const { canEdit } = useCanEdit();
+export default function ReservedZonesMap({ canManage = false }: { canManage?: boolean }) {
+  const { canEdit: adminEditorMode } = useCanEdit();
+  // Stylo à côté du titre (permission « Gérer la carte des zones réservées »).
+  const pencilOn = useSyncExternalStore(zonesEditStore.subscribe, zonesEditStore.get, () => false);
+  const canEdit = adminEditorMode || (canManage && pencilOn);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layersRef = useRef<Record<string, L.LayerGroup> | null>(null);

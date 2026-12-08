@@ -1490,3 +1490,29 @@ html.dglass .dg-page.glass { backdrop-filter: none !important;}
 .dsp-leg-away::before { background: #fbbf24; border-radius: 50%; }
 .dsp-leg-abs::before { background: rgb(var(--danger)); }
 .dsp-leg-now::before { background: #fff; }
+
+/* Stylo « Modifier » à côté du titre de la Carte des biens réservés. */
+.zones-pencil {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 99px;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  vertical-align: middle;
+  color: rgb(var(--muted));
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.04);
+  transition: color 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.zones-pencil:hover:not(:disabled) { color: rgb(var(--foreground)); border-color: rgb(var(--brand-500) / 0.6); }
+.zones-pencil.on {
+  color: rgb(var(--brand-ink, 255 255 255));
+  background: rgb(var(--brand-500));
+  border-color: rgb(var(--brand-500));
+  box-shadow: 0 0 16px -4px rgb(var(--brand-500) / 0.8);
+}
+.zones-pencil:disabled { cursor: default; }

@@ -11,6 +11,7 @@ export const PERMISSION_DEFS = [
   { key: "grades", label: "Gérer les grades, commissions & primes", group: "Administration" },
   { key: "pagesVisibilite", label: "Gérer la visibilité/l'ordre des pages du menu", group: "Administration" },
   { key: "zonesCategories", label: "Gérer les catégories de la carte des biens réservés", group: "Administration" },
+  { key: "zonesCarte", label: "Gérer la carte des zones réservées (dessiner, modifier, supprimer des zones)", group: "Administration" },
 
   // Comptabilité
   { key: "archiveComptabilite", label: "Voir l'archive Comptabilité", group: "Comptabilité" },

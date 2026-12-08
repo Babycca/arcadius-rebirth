@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { hasServerPermission } from "@/lib/permissions-server";
 import { compressImage } from "@/lib/compress-image";
 import { uploadToR2 } from "@/lib/r2";
 
-function canEdit(role: string | undefined) {
-  return role === "ADMIN" || role === "SUPER_ADMIN";
+// Admins, ou comptes ayant la permission « Gérer la carte des zones réservées ».
+async function canEdit(session: unknown) {
+  const user = (session as { user?: { id?: string; role?: string } } | null)?.user;
+  if (!user) return false;
+  return hasServerPermission(user.id, user.role, "zonesCarte");
 }
 
 export async function GET() {
@@ -25,9 +29,8 @@ async function savePhoto(file: File): Promise<string> {
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
-  const role = (session?.user as { role?: string } | undefined)?.role;
   const userId = (session?.user as { id?: string } | undefined)?.id;
-  if (!session?.user || !canEdit(role)) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  if (!session?.user || !(await canEdit(session))) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 
   const formData = await req.formData();
   const name = formData.get("name")?.toString().trim();

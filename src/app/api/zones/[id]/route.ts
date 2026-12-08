@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { hasServerPermission } from "@/lib/permissions-server";
 import { compressImage } from "@/lib/compress-image";
 import { uploadToR2, deleteFromR2 } from "@/lib/r2";
 
-function canEdit(role: string | undefined) {
-  return role === "ADMIN" || role === "SUPER_ADMIN";
+// Admins, ou comptes ayant la permission « Gérer la carte des zones réservées ».
+async function canEdit(session: unknown) {
+  const user = (session as { user?: { id?: string; role?: string } } | null)?.user;
+  if (!user) return false;
+  return hasServerPermission(user.id, user.role, "zonesCarte");
 }
 
 async function savePhoto(file: File): Promise<string> {
@@ -17,8 +21,7 @@ async function savePhoto(file: File): Promise<string> {
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (!session?.user || !canEdit(role)) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  if (!session?.user || !(await canEdit(session))) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 
   const { id } = await params;
   const formData = await req.formData();
@@ -50,8 +53,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (!session?.user || !canEdit(role)) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  if (!session?.user || !(await canEdit(session))) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 
   const { id } = await params;
   const existing = await prisma.reservedZone.findUnique({ where: { id } });
