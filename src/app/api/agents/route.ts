@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit-log";
 import { hasServerPermission } from "@/lib/permissions-server";
+import { isStaffGrade } from "@/lib/agent-filters";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
   }
 
   const isRealAdmin = sessionUser?.role === "ADMIN" || sessionUser?.role === "SUPER_ADMIN";
-  if (grade === "SEC" && !isRealAdmin) {
+  if (isStaffGrade(grade) && !isRealAdmin) {
     return NextResponse.json({ error: "Seul un admin peut attribuer le grade Sec." }, { status: 403 });
   }
 

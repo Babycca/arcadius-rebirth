@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit-log";
 import { hasServerPermission } from "@/lib/permissions-server";
 import { titleCase } from "@/lib/text-case";
+import { isStaffGrade } from "@/lib/agent-filters";
 
 const COMPANY_PROFIT_RATE = 0.1;
 
@@ -50,7 +51,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
     const target = await prisma.agent.findUnique({ where: { id: body.agentId }, select: { id: true, grade: true } });
     if (!target) return NextResponse.json({ error: "Agent introuvable." }, { status: 400 });
-    if (target.grade === "SEC") {
+    if (isStaffGrade(target.grade)) {
       return NextResponse.json({ error: "Ce compte ne peut pas recevoir de vente." }, { status: 400 });
     }
     data.agentId = body.agentId;

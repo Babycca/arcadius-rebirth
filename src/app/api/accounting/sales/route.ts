@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getActiveWeekId, getArchivedWeekIds, getNewRecordWeekId } from "@/lib/accounting/week";
+import { getActiveWeekId, getArchivedWeekIds } from "@/lib/accounting/week";
 import { sortByHouseNumberDesc } from "@/lib/accounting/sort-sales";
 import { titleCase } from "@/lib/text-case";
 import { logActivity } from "@/lib/audit-log";
+import { isStaffGrade } from "@/lib/agent-filters";
 
 const COMPANY_PROFIT_RATE = 0.1;
 
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest) {
   // HIDDEN_FROM_AGENT_LISTS_WHERE) — il ne doit jamais pouvoir saisir de
   // vente, qui resterait de toute façon invisible partout en Comptabilité.
   const actor = await prisma.agent.findUnique({ where: { id: userId }, select: { grade: true } });
-  if (actor?.grade === "SEC") {
+  if (isStaffGrade(actor?.grade)) {
     return NextResponse.json({ error: "Ce compte ne peut pas enregistrer de vente." }, { status: 403 });
   }
 
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Numéro d'habitation, client, téléphone et prix sont requis." }, { status: 400 });
   }
 
-  const weekId = await getNewRecordWeekId();
+  const weekId = await getActiveWeekId();
   const sale = await prisma.sale.create({
     data: {
       agentId: userId,

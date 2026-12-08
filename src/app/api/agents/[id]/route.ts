@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit-log";
 import { hasServerPermission } from "@/lib/permissions-server";
+import { isStaffGrade } from "@/lib/agent-filters";
 
 const FIELD_LABELS: Record<string, string> = {
   phone: "téléphone",
@@ -78,7 +79,7 @@ export async function PATCH(
     // commercial, voir HIDDEN_FROM_AGENT_LISTS_WHERE) — seul un vrai admin
     // peut l'attribuer, jamais quelqu'un avec juste la permission
     // "administration".
-    if (body.grade === "SEC" && !isRealAdmin) {
+    if (isStaffGrade(body.grade) && !isRealAdmin) {
       return NextResponse.json({ error: "Seul un admin peut attribuer le grade Sec." }, { status: 403 });
     }
     if (!isRealAdmin) {

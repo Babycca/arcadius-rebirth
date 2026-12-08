@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeftRight } from "lucide-react";
 import Tooltip from "@/components/Tooltip";
+import { isStaffGrade } from "@/lib/agent-filters";
 
 type AgentOption = { id: string; firstName: string; lastName: string; grade: string; active: boolean };
 
@@ -30,7 +31,7 @@ export default function ReassignSaleButton({
       fetch("/api/agents")
         .then((r) => (r.ok ? r.json() : []))
         .then((d: AgentOption[]) =>
-          setAgents(Array.isArray(d) ? d.filter((a) => a.grade !== "SEC" && a.active) : [])
+          setAgents(Array.isArray(d) ? d.filter((a) => !isStaffGrade(a.grade) && a.active) : [])
         );
     }
   }, [open, agents]);

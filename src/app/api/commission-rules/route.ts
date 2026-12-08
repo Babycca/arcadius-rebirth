@@ -8,6 +8,19 @@ export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: "Non connecté" }, { status: 401 });
 
+  // Renommage unique du grade technique « SEC » en « Staff » (grille des
+  // grades + agents qui l'ont). Ne fait rien une fois que c'est fait.
+  const oldSec = await prisma.commissionRule.findUnique({ where: { grade: "SEC" } });
+  if (oldSec) {
+    const already = await prisma.commissionRule.findUnique({ where: { grade: "Staff" } });
+    await prisma.$transaction([
+      already
+        ? prisma.commissionRule.delete({ where: { grade: "SEC" } })
+        : prisma.commissionRule.update({ where: { grade: "SEC" }, data: { grade: "Staff" } }),
+      prisma.agent.updateMany({ where: { grade: "SEC" }, data: { grade: "Staff" } }),
+    ]);
+  }
+
   const rules = await prisma.commissionRule.findMany({ orderBy: { order: "asc" } });
   return NextResponse.json(rules);
 }

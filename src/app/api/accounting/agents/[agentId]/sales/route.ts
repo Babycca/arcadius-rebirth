@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getActiveWeekId, getArchivedWeekIds, getNewRecordWeekId } from "@/lib/accounting/week";
+import { getActiveWeekId, getArchivedWeekIds } from "@/lib/accounting/week";
 import { sortByHouseNumberDesc } from "@/lib/accounting/sort-sales";
 import { canAccessPage } from "@/lib/page-access";
 import { hasServerPermission } from "@/lib/permissions-server";
 import { titleCase } from "@/lib/text-case";
 import { logActivity } from "@/lib/audit-log";
+import { isStaffGrade } from "@/lib/agent-filters";
 
 const COMPANY_PROFIT_RATE = 0.1;
 
@@ -73,7 +74,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ age
   const { agentId } = await params;
   const target = await prisma.agent.findUnique({ where: { id: agentId }, select: { grade: true } });
   if (!target) return NextResponse.json({ error: "Agent introuvable" }, { status: 404 });
-  if (target.grade === "SEC") {
+  if (isStaffGrade(target.grade)) {
     return NextResponse.json({ error: "Ce compte ne peut pas enregistrer de vente." }, { status: 403 });
   }
 
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ age
     return NextResponse.json({ error: "Numéro d'habitation, client, téléphone et prix sont requis." }, { status: 400 });
   }
 
-  const weekId = await getNewRecordWeekId();
+  const weekId = await getActiveWeekId();
   const sale = await prisma.sale.create({
     data: {
       agentId,
