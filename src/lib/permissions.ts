@@ -53,3 +53,17 @@ export function parsePermissions(json: string | null | undefined): Partial<Recor
 export function isAdminRole(role: string | undefined) {
   return role === "ADMIN" || role === "SUPER_ADMIN";
 }
+
+// Permission « Gérer la carte des zones réservées » : catégories que l'agent
+// peut créer / modifier / supprimer. Rangé dans permissionsJson sous la clé
+// « zonesCarteCats » (liste d'identifiants). Absent ou vide = toutes.
+export const ZONES_CATS_KEY = "zonesCarteCats";
+export function zoneCatsFromPermissions(json: string | null | undefined): string[] | null {
+  if (!json) return null;
+  try {
+    const v = JSON.parse(json)?.[ZONES_CATS_KEY];
+    return Array.isArray(v) && v.length ? v.filter((x: unknown): x is string => typeof x === "string") : null;
+  } catch {
+    return null;
+  }
+}

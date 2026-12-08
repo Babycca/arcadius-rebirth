@@ -31,7 +31,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       action: "UPDATE",
       entityType: "Carte des zones",
       entityId: id,
-      summary: `Catégorie de la carte « ${category.name} » : ${changes.join(", ")}`,
+      summary: `${(session.user as { name?: string | null }).name ?? "?"} a modifié la catégorie de la carte « ${category.name} » : ${changes.join(", ")}`,
     });
   }
   return NextResponse.json(category);
@@ -58,7 +58,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     action: "DELETE",
     entityType: "Carte des zones",
     entityId: id,
-    summary: `Catégorie de la carte « ${removed.name} » supprimée`,
+    summary: `${(session.user as { name?: string | null }).name ?? "?"} a supprimé la catégorie de la carte « ${removed.name} »`,
   });
   return NextResponse.json({ ok: true });
 }

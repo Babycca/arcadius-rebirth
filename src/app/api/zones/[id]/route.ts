@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit-log";
-import { hasServerPermission } from "@/lib/permissions-server";
+import { hasServerPermission, allowedZoneCategories } from "@/lib/permissions-server";
 import { compressImage } from "@/lib/compress-image";
 import { uploadToR2, deleteFromR2 } from "@/lib/r2";
 
@@ -37,6 +37,13 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   const previous = await prisma.reservedZone.findUnique({ where: { id } });
+  {
+    const u = session.user as { id?: string; role?: string };
+    const allowed = await allowedZoneCategories(u.id, u.role);
+    if (allowed && (!allowed.includes(categoryId) || (previous && !allowed.includes(previous.categoryId)))) {
+      return NextResponse.json({ error: "Tu n'as pas le droit de modifier les zones de cette catégorie." }, { status: 403 });
+    }
+  }
 
   const data: Record<string, unknown> = { name, categoryId };
   if (geometry) data.geometry = geometry;
@@ -73,7 +80,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       action: "UPDATE",
       entityType: "Carte des zones",
       entityId: zone.id,
-      summary: `Zone « ${zone.name} » : ${changes.join(", ")}`,
+      summary: `${user.name ?? "?"} a modifié la zone « ${zone.name} » : ${changes.join(", ")}`,
     });
   }
   return NextResponse.json(zone);
@@ -85,6 +92,13 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
   const { id } = await params;
   const existing = await prisma.reservedZone.findUnique({ where: { id } });
+  {
+    const u = session.user as { id?: string; role?: string };
+    const allowed = await allowedZoneCategories(u.id, u.role);
+    if (allowed && existing && !allowed.includes(existing.categoryId)) {
+      return NextResponse.json({ error: "Tu n'as pas le droit de supprimer les zones de cette catégorie." }, { status: 403 });
+    }
+  }
   await prisma.reservedZone.delete({ where: { id } });
   if (existing?.photoUrl) await deleteFromR2(existing.photoUrl);
   if (existing) {
@@ -96,7 +110,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       action: "DELETE",
       entityType: "Carte des zones",
       entityId: id,
-      summary: `Zone « ${existing.name} » supprimée de la carte (${cat?.name ?? existing.categoryId})`,
+      summary: `${user.name ?? "?"} a supprimé la zone « ${existing.name} » de la carte (${cat?.name ?? existing.categoryId})`,
     });
   }
   return NextResponse.json({ ok: true });

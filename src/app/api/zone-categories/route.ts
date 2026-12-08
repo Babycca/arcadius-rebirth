@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     action: "CREATE",
     entityType: "Carte des zones",
     entityId: category.id,
-    summary: `Catégorie de la carte « ${name} » créée (${color})`,
+    summary: `${(session.user as { name?: string | null }).name ?? "?"} a créé la catégorie de la carte « ${name} » (${color})`,
   });
   return NextResponse.json(category, { status: 201 });
 }

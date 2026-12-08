@@ -98,7 +98,7 @@ export async function PATCH(req: NextRequest) {
     action: "UPDATE",
     entityType: "Disponibilités",
     entityId: agentId,
-    summary: `Horaires de ${agent.firstName} ${agent.lastName} : ${summaryDays || "aucun"}`,
+    summary: `${user.name ?? "?"} a modifié les horaires de ${agent.firstName} ${agent.lastName} : ${summaryDays || "aucun"}`,
   });
 
   return NextResponse.json(dispo);

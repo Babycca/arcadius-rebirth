@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit-log";
-import { hasServerPermission } from "@/lib/permissions-server";
+import { hasServerPermission, allowedZoneCategories } from "@/lib/permissions-server";
 import { compressImage } from "@/lib/compress-image";
 import { uploadToR2 } from "@/lib/r2";
 
@@ -43,6 +43,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Nom, catégorie et géométrie requis." }, { status: 400 });
   }
 
+  // Catégories autorisées pour ce compte (permission « Gérer la carte »).
+  const allowed = await allowedZoneCategories(userId, (session.user as { role?: string }).role);
+  if (allowed && !allowed.includes(categoryId)) {
+    return NextResponse.json({ error: "Tu n'as pas le droit de créer des zones dans cette catégorie." }, { status: 403 });
+  }
+
   let photoUrl: string | null = null;
   if (photo instanceof File && photo.size > 0) {
     photoUrl = await savePhoto(photo);
@@ -60,7 +66,7 @@ export async function POST(req: NextRequest) {
     action: "CREATE",
     entityType: "Carte des zones",
     entityId: zone.id,
-    summary: `Zone « ${name} » ajoutée sur la carte (${cat?.name ?? categoryId})${photoUrl ? ", avec photo" : ""}`,
+    summary: `${session.user.name ?? "?"} a ajouté la zone « ${name} » sur la carte (${cat?.name ?? categoryId})${photoUrl ? ", avec photo" : ""}`,
   });
 
   return NextResponse.json(zone, { status: 201 });

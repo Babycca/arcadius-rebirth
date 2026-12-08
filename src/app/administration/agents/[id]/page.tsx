@@ -7,7 +7,7 @@ import GradeSelect from "@/components/GradeSelect";
 import { useSession } from "next-auth/react";
 import { useToast } from "@/components/ToastProvider";
 import { NAV_LABELS, PERMISSION_CONTROLLED_HREFS } from "@/lib/nav-pages";
-import { PERMISSION_DEFS, PERMISSION_GROUPS, parsePermissions, type PermissionKey } from "@/lib/permissions";
+import { PERMISSION_DEFS, PERMISSION_GROUPS, parsePermissions, zoneCatsFromPermissions, ZONES_CATS_KEY, type PermissionKey } from "@/lib/permissions";
 import {
   ArrowLeft,
   KeyRound,
@@ -73,6 +73,8 @@ export default function AgentProfilePage({ params }: { params: Promise<{ id: str
   const [absences, setAbsences] = useState<Absence[]>([]);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  // Catégories de la carte (pour limiter la permission « Gérer la carte »).
+  const [zoneCats, setZoneCats] = useState<{ id: string; name: string; color: string; emoji: string }[]>([]);
   const [forbidden, setForbidden] = useState(false);
 
   const [phone, setPhone] = useState("");
@@ -200,6 +202,35 @@ export default function AgentProfilePage({ params }: { params: Promise<{ id: str
       return;
     }
     setPages((ps) => ps.map((p) => (p.href === href ? { ...p, hiddenForAgentIds: JSON.stringify(next) } : p)));
+  }
+
+  useEffect(() => {
+    fetch("/api/zone-categories")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => setZoneCats(Array.isArray(d) ? d : []))
+      .catch(() => {});
+  }, []);
+
+  // Coche / décoche une catégorie autorisée. Aucune cochée = toutes.
+  async function toggleZoneCat(catId: string) {
+    if (!agent) return;
+    let current: Record<string, unknown> = {};
+    try {
+      current = JSON.parse(agent.permissionsJson || "{}");
+    } catch {
+      current = {};
+    }
+    const list = zoneCatsFromPermissions(agent.permissionsJson) ?? [];
+    const nextList = list.includes(catId) ? list.filter((c) => c !== catId) : [...list, catId];
+    const next = { ...current, [ZONES_CATS_KEY]: nextList };
+    const permissionsJson = JSON.stringify(next);
+    setAgent({ ...agent, permissionsJson });
+    await fetch(`/api/agents/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ permissionsJson }),
+    });
+    flashSaved();
   }
 
   async function togglePermission(key: PermissionKey) {
@@ -557,9 +588,10 @@ export default function AgentProfilePage({ params }: { params: Promise<{ id: str
                   </p>
                   {PERMISSION_DEFS.filter((p) => p.group === group).map((p) => {
                     const checked = !!parsePermissions(agent.permissionsJson)[p.key];
+                    const cats = p.key === "zonesCarte" && checked ? zoneCatsFromPermissions(agent.permissionsJson) : null;
                     return (
+                      <div key={p.key}>
                       <label
-                        key={p.key}
                         className={`flex items-center justify-between gap-3 px-2 py-2 rounded-lg text-sm ${
                           viewerIsAdmin ? "hover:bg-white/[0.04] cursor-pointer" : "opacity-70"
                         }`}
@@ -572,6 +604,42 @@ export default function AgentProfilePage({ params }: { params: Promise<{ id: str
                           onChange={() => togglePermission(p.key)}
                         />
                       </label>
+                      {/* Carte des zones : catégories que cet agent peut créer / modifier. */}
+                      {p.key === "zonesCarte" && checked && (
+                        <div className="px-2 pb-3 pt-1">
+                          <p className="text-[11px] text-[rgb(var(--muted))] mb-2">
+                            Catégories qu&apos;il peut créer / modifier
+                            {!cats ? " — toutes pour l'instant (coche pour limiter)" : ""}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {zoneCats.map((c) => {
+                              const on = !cats || cats.includes(c.id);
+                              const explicit = !!cats && cats.includes(c.id);
+                              return (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  disabled={!viewerIsAdmin}
+                                  onClick={() => toggleZoneCat(c.id)}
+                                  className="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all border"
+                                  style={
+                                    on
+                                      ? {
+                                          background: explicit ? c.color : `${c.color}33`,
+                                          borderColor: c.color,
+                                          color: explicit ? "#111" : "rgb(var(--foreground))",
+                                        }
+                                      : { background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)", color: "rgb(var(--muted))", opacity: 0.6 }
+                                  }
+                                >
+                                  {c.emoji} {c.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                      </div>
                     );
                   })}
                 </div>

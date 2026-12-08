@@ -191,11 +191,23 @@ function ConfirmDeleteModal({
   );
 }
 
-export default function ReservedZonesMap({ canManage = false }: { canManage?: boolean }) {
+export default function ReservedZonesMap({
+  canManage = false,
+  allowedCats = null,
+}: {
+  canManage?: boolean;
+  // Catégories que ce compte peut gérer (null = toutes).
+  allowedCats?: string[] | null;
+}) {
   const { canEdit: adminEditorMode } = useCanEdit();
   // Stylo à côté du titre (permission « Gérer la carte des zones réservées »).
   const pencilOn = useSyncExternalStore(zonesEditStore.subscribe, zonesEditStore.get, () => false);
   const canEdit = adminEditorMode || (canManage && pencilOn);
+  // Les admins en mode édition gèrent tout ; sinon, seulement les catégories autorisées.
+  const limitCats = adminEditorMode ? null : allowedCats;
+  const catAllowed = (id: string) => !limitCats || limitCats.includes(id);
+  const catAllowedRef = useRef(catAllowed);
+  catAllowedRef.current = catAllowed;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layersRef = useRef<Record<string, L.LayerGroup> | null>(null);
@@ -217,9 +229,10 @@ export default function ReservedZonesMap({ canManage = false }: { canManage?: bo
       .then((data: ReservedZoneCategory[]) => {
         setCategories(data);
         categoriesRef.current = data;
-        if (data[0]) {
-          setActiveCategory(data[0].id);
-          activeCategoryRef.current = data[0].id;
+        const first = data.find((c) => catAllowedRef.current(c.id)) ?? data[0];
+        if (first) {
+          setActiveCategory(first.id);
+          activeCategoryRef.current = first.id;
         }
       });
   }, []);
@@ -361,7 +374,7 @@ export default function ReservedZonesMap({ canManage = false }: { canManage?: bo
           container.appendChild(img);
         }
 
-        if (canEdit) {
+        if (canEdit && catAllowedRef.current(zone.categoryId)) {
           const actions = document.createElement("div");
           actions.style.cssText = "display:flex;gap:6px;margin-top:8px;";
 
@@ -443,7 +456,7 @@ export default function ReservedZonesMap({ canManage = false }: { canManage?: bo
                   L.marker(latlng, { icon: iconForCategory(cat) }),
               }).getLayers()[0];
               (geoLayer as LayerWithZone).__zone = zone;
-              if (canEdit) drawnItems.addLayer(geoLayer);
+              if (canEdit && catAllowedRef.current(zone.categoryId)) drawnItems.addLayer(geoLayer);
               layers[cat.id].addLayer(geoLayer);
               buildPopup(geoLayer, zone);
             } catch {
@@ -532,16 +545,23 @@ export default function ReservedZonesMap({ canManage = false }: { canManage?: bo
       <div className="flex flex-wrap gap-2">
         {categories.map((cat) => {
           const isHidden = hidden.includes(cat.id);
-          const isActiveForDraw = canEdit && activeCategory === cat.id;
+          const drawable = canEdit && catAllowed(cat.id);
+          const isActiveForDraw = drawable && activeCategory === cat.id;
           return (
             <Tooltip
               key={cat.id}
-              label={canEdit ? "Clic = catégorie active pour dessiner, double-clic = masquer" : "Clic pour afficher/masquer"}
+              label={
+                drawable
+                  ? "Clic = catégorie active pour dessiner, double-clic = masquer"
+                  : canEdit
+                    ? "Tu ne peux pas dessiner dans cette catégorie — clic pour afficher/masquer"
+                    : "Clic pour afficher/masquer"
+              }
             >
               <button
                 type="button"
                 onClick={() => {
-                  if (canEdit) {
+                  if (drawable) {
                     setActiveCategory(cat.id);
                     setHidden((h) => (isHidden ? h.filter((id) => id !== cat.id) : h));
                   } else {
@@ -579,7 +599,7 @@ export default function ReservedZonesMap({ canManage = false }: { canManage?: bo
       <ZoneFormModal
         key={formModal ? (formModal.mode === "edit" ? `edit-${formModal.zone.id}` : "create") : "closed"}
         state={formModal}
-        categories={categories}
+        categories={categories.filter((c) => catAllowed(c.id))}
         onClose={() => setFormModal(null)}
         onSave={async (data) => {
           await saveHandlerRef.current?.(data);
