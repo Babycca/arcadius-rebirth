@@ -19,30 +19,55 @@ export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get("q") ?? "").trim();
   if (q.length < 2) return NextResponse.json({ sales: [], garages: [], legacySales: [] });
 
-  const [resets, sales, garages, agents, legacySales] = await Promise.all([
+  // Agents dont le nom correspond à la recherche (« Hayden », « Emy Gomez »…)
+  // → on remonte aussi toutes leurs ventes/garages.
+  const agents = await prisma.agent.findMany({
+    where: HIDDEN_FROM_AGENT_LISTS_WHERE,
+    select: { id: true, firstName: true, lastName: true },
+  });
+  const ql = q.toLowerCase();
+  const matchingAgentIds = agents
+    .filter((a) => `${a.firstName} ${a.lastName}`.toLowerCase().includes(ql))
+    .map((a) => a.id);
+
+  const [resets, sales, garages, legacySales] = await Promise.all([
     prisma.weeklyReset.findMany({ select: { weekId: true } }),
     prisma.sale.findMany({
-      where: { OR: [{ clientName: { contains: q, mode: "insensitive" } }, { houseNumber: { contains: q } }] },
+      where: {
+        OR: [
+          { clientName: { contains: q, mode: "insensitive" } },
+          { houseNumber: { contains: q } },
+          { clientPhone: { contains: q } },
+          ...(matchingAgentIds.length ? [{ agentId: { in: matchingAgentIds } }] : []),
+        ],
+      },
       orderBy: { date: "desc" },
-      take: 100,
+      take: 300,
     }),
     prisma.garageSale.findMany({
-      where: { houseNumber: { contains: q } },
+      where: {
+        OR: [
+          { houseNumber: { contains: q } },
+          { name: { contains: q, mode: "insensitive" } },
+          { type: { contains: q, mode: "insensitive" } },
+          ...(matchingAgentIds.length ? [{ agentId: { in: matchingAgentIds } }] : []),
+        ],
+      },
       orderBy: { date: "desc" },
-      take: 100,
+      take: 300,
     }),
-    prisma.agent.findMany({ where: HIDDEN_FROM_AGENT_LISTS_WHERE, select: { id: true, firstName: true, lastName: true } }),
     prisma.legacySale.findMany({
       where: {
         OR: [
           { clientName: { contains: q, mode: "insensitive" } },
           { houseNumber: { contains: q } },
           { agentName: { contains: q, mode: "insensitive" } },
+          { clientPhone: { contains: q } },
         ],
       },
       include: { archive: { select: { label: true } } },
       orderBy: { date: "desc" },
-      take: 100,
+      take: 300,
     }),
   ]);
 
