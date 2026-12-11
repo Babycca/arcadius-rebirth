@@ -6,11 +6,12 @@ import { PageShell, PageHeader } from "@/components/PageShell";
 import { usePermissions } from "@/lib/use-permissions";
 import { useDialog } from "@/components/DialogProvider";
 import { useToast } from "@/components/ToastProvider";
-import { ArrowLeft, ChevronLeft, ChevronRight, PlusCircle, Pencil, Trash2, LogIn, Eraser, Search } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, PlusCircle, Pencil, Trash2, LogIn, Eraser, Search, Download, RotateCcw, X } from "lucide-react";
 import LabeledSelect from "@/components/LabeledSelect";
 
 type LogRow = {
   id: string;
+  actorId: string | null;
   actorName: string;
   action: "CREATE" | "UPDATE" | "DELETE" | "LOGIN";
   entityType: string;
@@ -25,6 +26,68 @@ const ACTION_STYLE: Record<LogRow["action"], { icon: typeof PlusCircle; color: s
   LOGIN: { icon: LogIn, color: "text-[rgb(var(--muted))]", label: "Connexion" },
 };
 
+type AgentOpt = { id: string; name: string; avatarUrl: string | null; active: boolean };
+
+// Noms des types d'action, en français.
+const TYPE_LABELS: Record<string, string> = {
+  Sale: "Ventes",
+  GarageSale: "Garages",
+  Expense: "Dépenses",
+  Agent: "Agents",
+  Absence: "Absences",
+  Sanction: "Sanctions",
+};
+const typeLabel = (t: string) => TYPE_LABELS[t] ?? t;
+
+type Period = "all" | "today" | "yesterday" | "week" | "7d" | "30d" | "custom";
+const PERIODS: { value: Period; label: string }[] = [
+  { value: "all", label: "Toute la période" },
+  { value: "today", label: "Aujourd'hui" },
+  { value: "yesterday", label: "Hier" },
+  { value: "week", label: "Cette semaine" },
+  { value: "7d", label: "7 derniers jours" },
+  { value: "30d", label: "30 derniers jours" },
+  { value: "custom", label: "Dates précises…" },
+];
+
+/** Bornes [from, to[ de la période, à l'heure de l'ordinateur. */
+function periodRange(p: Period, customFrom: string, customTo: string): { from?: string; to?: string } {
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const today = startOf(new Date());
+  const add = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  switch (p) {
+    case "today":
+      return { from: today.toISOString() };
+    case "yesterday":
+      return { from: add(today, -1).toISOString(), to: today.toISOString() };
+    case "week": {
+      const monday = add(today, -((today.getDay() + 6) % 7));
+      return { from: monday.toISOString() };
+    }
+    case "7d":
+      return { from: add(today, -6).toISOString() };
+    case "30d":
+      return { from: add(today, -29).toISOString() };
+    case "custom": {
+      const r: { from?: string; to?: string } = {};
+      if (customFrom) r.from = new Date(`${customFrom}T00:00:00`).toISOString();
+      if (customTo) r.to = add(new Date(`${customTo}T00:00:00`), 1).toISOString();
+      return r;
+    }
+    default:
+      return {};
+  }
+}
+
+function dayLabel(d: Date) {
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((startOf(new Date()) - startOf(d)) / 86400000);
+  if (diff === 0) return "Aujourd'hui";
+  if (diff === 1) return "Hier";
+  const s = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 export default function AuditLogPage() {
   const { has } = usePermissions();
   const isAdmin = has("journal");
@@ -34,13 +97,19 @@ export default function AuditLogPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [entityTypes, setEntityTypes] = useState<string[]>([]);
+  const [agents, setAgents] = useState<AgentOpt[]>([]);
   const [actionFilter, setActionFilter] = useState("");
   const [entityFilter, setEntityFilter] = useState("");
-  const [actorInput, setActorInput] = useState("");
-  const [actorFilter, setActorFilter] = useState("");
+  const [agentFilter, setAgentFilter] = useState("");
+  const [period, setPeriod] = useState<Period>("all");
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
+  const [qInput, setQInput] = useState("");
+  const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [isPatron, setIsPatron] = useState(false);
   const pageSize = 50;
 
@@ -51,12 +120,22 @@ export default function AuditLogPage() {
       .catch(() => {});
   }, []);
 
-  function load() {
-    setLoading(true);
-    const params = new URLSearchParams({ page: String(page) });
+  function filterParams() {
+    const params = new URLSearchParams();
     if (actionFilter) params.set("action", actionFilter);
     if (entityFilter) params.set("entityType", entityFilter);
-    if (actorFilter) params.set("actor", actorFilter);
+    if (agentFilter) params.set("actorId", agentFilter);
+    if (q) params.set("q", q);
+    const r = periodRange(period, customFrom, customTo);
+    if (r.from) params.set("from", r.from);
+    if (r.to) params.set("to", r.to);
+    return params;
+  }
+
+  function load() {
+    setLoading(true);
+    const params = filterParams();
+    params.set("page", String(page));
     fetch(`/api/audit-log?${params}`).then(async (res) => {
       if (res.status === 403) {
         setForbidden(true);
@@ -67,24 +146,76 @@ export default function AuditLogPage() {
       setLogs(data.logs);
       setTotal(data.total);
       setEntityTypes(data.entityTypes);
+      setAgents(data.agents ?? []);
       setLoading(false);
     });
   }
 
+  const filterKey = [actionFilter, entityFilter, agentFilter, q, period, customFrom, customTo].join("|");
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, actionFilter, entityFilter, actorFilter]);
+  }, [page, filterKey]);
 
   useEffect(() => {
     setPage(0);
-  }, [actionFilter, entityFilter, actorFilter]);
+  }, [filterKey]);
 
   // Débounce : évite un appel réseau à chaque frappe pendant la recherche.
   useEffect(() => {
-    const t = setTimeout(() => setActorFilter(actorInput), 350);
+    const t = setTimeout(() => setQ(qInput.trim()), 350);
     return () => clearTimeout(t);
-  }, [actorInput]);
+  }, [qInput]);
+
+  const hasFilters = !!(actionFilter || entityFilter || agentFilter || q || period !== "all");
+  function resetFilters() {
+    setActionFilter("");
+    setEntityFilter("");
+    setAgentFilter("");
+    setQInput("");
+    setQ("");
+    setPeriod("all");
+    setCustomFrom("");
+    setCustomTo("");
+  }
+
+  // Export du résultat filtré en tableau (fichier .csv, ouvrable dans Excel).
+  async function exportCsv() {
+    setExporting(true);
+    const params = filterParams();
+    params.set("all", "1");
+    const res = await fetch(`/api/audit-log?${params}`).catch(() => null);
+    setExporting(false);
+    if (!res?.ok) {
+      toast("Export impossible.", "error");
+      return;
+    }
+    const data = (await res.json()) as { logs: LogRow[] };
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const lines = [
+      ["Date", "Heure", "Agent", "Action", "Type", "Détail"].map(esc).join(";"),
+      ...data.logs.map((l) => {
+        const d = new Date(l.createdAt);
+        return [
+          d.toLocaleDateString("fr-FR"),
+          d.toLocaleTimeString("fr-FR"),
+          l.actorName,
+          ACTION_STYLE[l.action]?.label ?? l.action,
+          typeLabel(l.entityType),
+          l.summary,
+        ]
+          .map((v) => esc(String(v)))
+          .join(";");
+      }),
+    ];
+    const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `journal-arcadius-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
 
   async function handleClear() {
     const ok = await confirm("Vider tout le journal d'activité ? Cette action est irréversible.", {
@@ -113,6 +244,16 @@ export default function AuditLogPage() {
   }
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const agentById = new Map(agents.map((a) => [a.id, a]));
+
+  // Lignes regroupées par jour.
+  const groups: { day: string; rows: LogRow[] }[] = [];
+  for (const log of logs) {
+    const label = dayLabel(new Date(log.createdAt));
+    const last = groups[groups.length - 1];
+    if (last && last.day === label) last.rows.push(log);
+    else groups.push({ day: label, rows: [log] });
+  }
 
   return (
     <PageShell>
@@ -123,10 +264,21 @@ export default function AuditLogPage() {
         <ArrowLeft size={13} />
         Administration
       </Link>
-      <PageHeader title="Journal d'activité" subtitle={`${total} action${total > 1 ? "s" : ""} enregistrée${total > 1 ? "s" : ""}`} />
+      <PageHeader
+        title="Journal d'activité"
+        subtitle={`${total} action${total > 1 ? "s" : ""}${hasFilters ? " trouvée" + (total > 1 ? "s" : "") : " enregistrée" + (total > 1 ? "s" : "")}`}
+      />
 
-      <div className="flex gap-2 mb-4 flex-wrap items-center justify-between">
+      <div className="flex gap-2 mb-3 flex-wrap items-center justify-between">
         <div className="flex gap-2 flex-wrap items-center">
+          <LabeledSelect
+            value={agentFilter}
+            onChange={setAgentFilter}
+            options={[
+              { value: "", label: "Tous les agents" },
+              ...agents.map((a) => ({ value: a.id, label: a.active ? a.name : `${a.name} (archivé)` })),
+            ]}
+          />
           <LabeledSelect
             value={actionFilter}
             onChange={setActionFilter}
@@ -141,55 +293,119 @@ export default function AuditLogPage() {
           <LabeledSelect
             value={entityFilter}
             onChange={setEntityFilter}
-            options={[{ value: "", label: "Tous les types" }, ...entityTypes.map((t) => ({ value: t, label: t }))]}
+            options={[{ value: "", label: "Tous les types" }, ...entityTypes.map((t) => ({ value: t, label: typeLabel(t) }))]}
           />
+          <LabeledSelect value={period} onChange={(v) => setPeriod(v as Period)} options={PERIODS} />
+          {period === "custom" && (
+            <span className="flex items-center gap-1.5 text-xs text-[rgb(var(--muted))]">
+              du
+              <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="glass rounded-lg px-2 py-1.5 text-sm outline-none" />
+              au
+              <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="glass rounded-lg px-2 py-1.5 text-sm outline-none" />
+            </span>
+          )}
           <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[rgb(var(--muted))]" />
             <input
-              value={actorInput}
-              onChange={(e) => setActorInput(e.target.value)}
-              placeholder="Chercher une personne…"
-              className="glass rounded-lg pl-9 pr-3 py-2 text-sm outline-none w-48"
+              value={qInput}
+              onChange={(e) => setQInput(e.target.value)}
+              placeholder="Chercher (client, n° habitation, montant…)"
+              className="glass rounded-lg pl-9 pr-8 py-2 text-sm outline-none w-72"
             />
+            {qInput && (
+              <button onClick={() => setQInput("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-[rgb(var(--muted))]" aria-label="Effacer">
+                <X size={13} />
+              </button>
+            )}
           </div>
+          {hasFilters && (
+            <button onClick={resetFilters} className="flex items-center gap-1.5 text-xs text-[rgb(var(--muted))] hover:text-[rgb(var(--foreground))] px-2 py-2">
+              <RotateCcw size={13} /> Réinitialiser
+            </button>
+          )}
         </div>
-        {isPatron && (
+        <div className="flex gap-2 items-center">
           <button
-            onClick={handleClear}
-            disabled={clearing}
-            className="flex items-center gap-1.5 text-xs text-[rgb(var(--danger))] hover:bg-[rgb(var(--danger)/0.1)] rounded-lg px-3 py-2 disabled:opacity-60"
+            onClick={exportCsv}
+            disabled={exporting || total === 0}
+            className="flex items-center gap-1.5 text-xs text-[rgb(var(--muted))] hover:text-[rgb(var(--foreground))] hover:bg-white/[0.05] rounded-lg px-3 py-2 disabled:opacity-50"
+            title="Télécharger le résultat (fichier pour Excel)"
           >
-            <Eraser size={13} />
-            {clearing ? "Suppression…" : "Vider le journal"}
+            <Download size={13} />
+            {exporting ? "Export…" : "Exporter"}
           </button>
-        )}
+          {isPatron && (
+            <button
+              onClick={handleClear}
+              disabled={clearing}
+              className="flex items-center gap-1.5 text-xs text-[rgb(var(--danger))] hover:bg-[rgb(var(--danger)/0.1)] rounded-lg px-3 py-2 disabled:opacity-60"
+            >
+              <Eraser size={13} />
+              {clearing ? "Suppression…" : "Vider le journal"}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="card-hover glass-strong rounded-xl overflow-hidden border border-transparent">
         {loading ? (
           <p className="px-4 py-6 text-center text-sm text-[rgb(var(--muted))]">Chargement…</p>
         ) : logs.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-[rgb(var(--muted))]">Aucune action enregistrée.</p>
+          <p className="px-4 py-6 text-center text-sm text-[rgb(var(--muted))]">
+            {hasFilters ? "Aucune action ne correspond à ces filtres." : "Aucune action enregistrée."}
+          </p>
         ) : (
           <div className="flex flex-col">
-            {logs.map((log) => {
-              const style = ACTION_STYLE[log.action];
-              const Icon = style.icon;
-              return (
-                <div
-                  key={log.id}
-                  className="flex items-start gap-3 px-4 py-3 border-b border-white/[0.04] last:border-0 hover:bg-white/[0.03] transition-colors"
-                >
-                  <Icon size={15} className={`${style.color} shrink-0 mt-0.5`} />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm">{log.summary}</p>
-                    <p className="text-xs text-[rgb(var(--muted))] mt-0.5">
-                      {new Date(log.createdAt).toLocaleString("fr-FR")} — {log.entityType}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
+            {groups.map((g) => (
+              <div key={g.day}>
+                <p className="px-4 pt-4 pb-1.5 text-[11px] uppercase tracking-wide text-[rgb(var(--muted))] border-b border-white/[0.04]">
+                  {g.day}
+                  <span className="ml-2 normal-case tracking-normal opacity-70">
+                    {g.rows.length} action{g.rows.length > 1 ? "s" : ""}
+                  </span>
+                </p>
+                {g.rows.map((log) => {
+                  const style = ACTION_STYLE[log.action];
+                  const Icon = style.icon;
+                  const who = log.actorId ? agentById.get(log.actorId) : undefined;
+                  return (
+                    <div
+                      key={log.id}
+                      className="flex items-start gap-3 px-4 py-3 border-b border-white/[0.04] last:border-0 hover:bg-white/[0.03] transition-colors"
+                    >
+                      <Icon size={15} className={`${style.color} shrink-0 mt-1`} />
+                      <button
+                        type="button"
+                        onClick={() => log.actorId && setAgentFilter(log.actorId)}
+                        title={log.actorId ? `Voir seulement les actions de ${log.actorName}` : undefined}
+                        className="shrink-0 w-7 h-7 rounded-full overflow-hidden bg-[rgb(var(--brand-500)/0.18)] text-[rgb(var(--brand-400))] text-[11px] font-medium flex items-center justify-center"
+                      >
+                        {who?.avatarUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={who.avatarUrl} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          (log.actorName || "?")[0]
+                        )}
+                      </button>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm">{log.summary}</p>
+                        <p className="text-xs text-[rgb(var(--muted))] mt-0.5 flex items-center gap-2 flex-wrap">
+                          <span>{new Date(log.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
+                          <button
+                            type="button"
+                            onClick={() => setEntityFilter(log.entityType)}
+                            className="rounded-full px-2 py-0.5 bg-white/[0.05] hover:bg-white/[0.1] hover:text-[rgb(var(--foreground))]"
+                            title="Voir seulement ce type"
+                          >
+                            {typeLabel(log.entityType)}
+                          </button>
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         )}
       </div>

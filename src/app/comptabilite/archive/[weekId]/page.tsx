@@ -63,6 +63,7 @@ function AgentSalesRow({ agentId, weekId, canEdit, onChanged }: { agentId: strin
   const [editHouseNumber, setEditHouseNumber] = useState("");
   const [editPriceAmount, setEditPriceAmount] = useState("");
   const [editClientName, setEditClientName] = useState("");
+  const [editClientPhone, setEditClientPhone] = useState("");
 
   function load() {
     fetch(`/api/accounting/agents/${agentId}/sales?weekId=${encodeURIComponent(weekId)}`)
@@ -83,13 +84,14 @@ function AgentSalesRow({ agentId, weekId, canEdit, onChanged }: { agentId: strin
     setEditHouseNumber(s.houseNumber);
     setEditPriceAmount(String(s.priceAmount));
     setEditClientName(s.clientName);
+    setEditClientPhone(s.clientPhone ?? "");
   }
 
   async function saveEdit(id: string) {
     await fetch(`/api/accounting/sales/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ houseNumber: editHouseNumber, priceAmount: Number(editPriceAmount), clientName: editClientName }),
+      body: JSON.stringify({ houseNumber: editHouseNumber, priceAmount: Number(editPriceAmount), clientName: editClientName, clientPhone: editClientPhone }),
     });
     setEditingId(null);
     load();
@@ -116,6 +118,7 @@ function AgentSalesRow({ agentId, weekId, canEdit, onChanged }: { agentId: strin
           <th className="px-4 py-2 font-normal">Date</th>
           <th className="px-4 py-2 font-normal">Habitation</th>
           <th className="px-4 py-2 font-normal">Client</th>
+          <th className="px-4 py-2 font-normal">Téléphone</th>
           <th className="px-4 py-2 font-normal text-right">Prix</th>
           {canEdit && <th className="px-4 py-2 font-normal text-right">Actions</th>}
         </tr>
@@ -136,6 +139,14 @@ function AgentSalesRow({ agentId, weekId, canEdit, onChanged }: { agentId: strin
                 <input
                   value={editClientName}
                   onChange={(e) => setEditClientName(e.target.value)}
+                  className="glass rounded px-1.5 py-1 w-28 outline-none"
+                />
+              </td>
+              <td className="px-4 py-2">
+                <input
+                  value={editClientPhone}
+                  onChange={(e) => setEditClientPhone(e.target.value)}
+                  placeholder="—"
                   className="glass rounded px-1.5 py-1 w-28 outline-none"
                 />
               </td>
@@ -163,6 +174,7 @@ function AgentSalesRow({ agentId, weekId, canEdit, onChanged }: { agentId: strin
               <td className="px-4 py-2">{new Date(s.date).toLocaleDateString("fr-FR")}</td>
               <td className="px-4 py-2">#{s.houseNumber}</td>
               <td className="px-4 py-2">{s.clientName}</td>
+              <td className="px-4 py-2 text-[rgb(var(--muted))]">{s.clientPhone || "—"}</td>
               <td className="px-4 py-2 text-right font-medium text-[rgb(var(--brand-400))]">
                 ${s.priceAmount.toLocaleString("fr-FR")}
               </td>

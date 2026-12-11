@@ -18,21 +18,38 @@ export async function GET(req: NextRequest) {
   const actor = req.nextUrl.searchParams.get("actor")?.trim();
   const actorId = req.nextUrl.searchParams.get("actorId");
 
+  // Recherche dans le texte de l'action (client, n° d'habitation, montant…).
+  const q = req.nextUrl.searchParams.get("q")?.trim();
+  // Période : bornes envoyées par la page (minuit à l'heure de l'agent).
+  const from = req.nextUrl.searchParams.get("from");
+  const to = req.nextUrl.searchParams.get("to");
+  // Export : toutes les lignes filtrées d'un coup (limité à 5000).
+  const all = req.nextUrl.searchParams.get("all") === "1";
+
   const where: Record<string, unknown> = {};
   if (action) where.action = action;
   if (entityType) where.entityType = entityType;
   if (actor) where.actorName = { contains: actor, mode: "insensitive" };
   if (actorId) where.actorId = actorId;
+  if (q) where.summary = { contains: q, mode: "insensitive" };
+  const range: Record<string, Date> = {};
+  if (from && !Number.isNaN(Date.parse(from))) range.gte = new Date(from);
+  if (to && !Number.isNaN(Date.parse(to))) range.lt = new Date(to);
+  if (Object.keys(range).length) where.createdAt = range;
 
-  const [logs, total, entityTypes] = await Promise.all([
+  const [logs, total, entityTypes, actors] = await Promise.all([
     prisma.auditLog.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      skip: page * PAGE_SIZE,
-      take: PAGE_SIZE,
+      ...(all ? { take: 5000 } : { skip: page * PAGE_SIZE, take: PAGE_SIZE }),
     }),
     prisma.auditLog.count({ where }),
     prisma.auditLog.findMany({ distinct: ["entityType"], select: { entityType: true } }),
+    // Liste des agents (pour le filtre « Agent » et les photos).
+    prisma.agent.findMany({
+      select: { id: true, firstName: true, lastName: true, avatarUrl: true, active: true },
+      orderBy: [{ order: "asc" }, { firstName: "asc" }],
+    }),
   ]);
 
   return NextResponse.json({
@@ -41,6 +58,7 @@ export async function GET(req: NextRequest) {
     page,
     pageSize: PAGE_SIZE,
     entityTypes: entityTypes.map((e) => e.entityType).sort(),
+    agents: actors.map((a) => ({ id: a.id, name: `${a.firstName} ${a.lastName}`, avatarUrl: a.avatarUrl, active: a.active })),
   });
 }
 
