@@ -41,8 +41,7 @@ export async function GET(req: NextRequest) {
     prisma.auditLog.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      skip: all ? 0 : page * PAGE_SIZE,
-      take: all ? 5000 : PAGE_SIZE,
+      ...(all ? { take: 5000 } : { skip: page * PAGE_SIZE, take: PAGE_SIZE }),
     }),
     prisma.auditLog.count({ where }),
     prisma.auditLog.findMany({ distinct: ["entityType"], select: { entityType: true } }),

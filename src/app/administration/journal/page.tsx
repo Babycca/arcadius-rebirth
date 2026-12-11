@@ -36,7 +36,6 @@ const TYPE_LABELS: Record<string, string> = {
   Agent: "Agents",
   Absence: "Absences",
   Sanction: "Sanctions",
-  Client: "Fiches client",
 };
 const typeLabel = (t: string) => TYPE_LABELS[t] ?? t;
 
