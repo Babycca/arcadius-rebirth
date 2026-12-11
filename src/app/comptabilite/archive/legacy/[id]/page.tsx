@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import { use } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Trash, Pencil, Trash2, Check, X } from "lucide-react";
+import { ArrowLeft, Trash, Pencil, Trash2, Check, X, Search } from "lucide-react";
 import { PageShell, PageHeader } from "@/components/PageShell";
 import { useCanEdit } from "@/lib/use-can-edit";
 import { useDialog } from "@/components/DialogProvider";
@@ -30,6 +30,8 @@ export default function LegacyArchiveDetailPage({ params }: { params: Promise<{ 
   const [data, setData] = useState<LegacyArchive | null>(null);
   const [forbidden, setForbidden] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // Recherche dans l'archive : client, n° d'habitation, téléphone ou agent.
+  const [search, setSearch] = useState("");
   const [edit, setEdit] = useState({ agentName: "", houseNumber: "", clientName: "", clientPhone: "", priceAmount: "" });
 
   function load() {
@@ -95,8 +97,21 @@ export default function LegacyArchiveDetailPage({ params }: { params: Promise<{ 
   const sales = data?.sales ?? [];
   const totalSales = sales.reduce((s, x) => s + x.priceAmount, 0);
 
+  const sq = search.trim().toLowerCase();
+  const sqDigits = sq.replace(/\s+/g, "");
+  const filtered = sq
+    ? sales.filter(
+        (s) =>
+          (s.clientName ?? "").toLowerCase().includes(sq) ||
+          (s.houseNumber ?? "").toLowerCase().includes(sq) ||
+          (s.clientPhone ?? "").replace(/\s+/g, "").includes(sqDigits) ||
+          s.agentName.toLowerCase().includes(sq)
+      )
+    : sales;
+  const filteredTotal = filtered.reduce((n, x) => n + x.priceAmount, 0);
+
   const groups = new Map<string, LegacySale[]>();
-  for (const s of sales) {
+  for (const s of filtered) {
     if (!groups.has(s.agentName)) groups.set(s.agentName, []);
     groups.get(s.agentName)!.push(s);
   }
@@ -145,10 +160,39 @@ export default function LegacyArchiveDetailPage({ params }: { params: Promise<{ 
         }
       />
 
+      {sales.length > 0 && (
+        <div className="max-w-4xl mx-auto mb-3 flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[240px]">
+            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[rgb(var(--muted))]" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Chercher dans cette archive : client, n° d'habitation, téléphone, agent…"
+              className="glass rounded-xl pl-10 pr-9 py-2.5 text-sm w-full outline-none border border-transparent focus:border-[rgb(var(--brand-500)/0.5)]"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[rgb(var(--muted))] hover:text-[rgb(var(--foreground))]"
+                aria-label="Effacer"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+          {sq && (
+            <span className="text-xs text-[rgb(var(--muted))]">
+              {filtered.length} résultat{filtered.length > 1 ? "s" : ""} ·{" "}
+              <span className="text-[rgb(var(--brand-400))] font-medium">${filteredTotal.toLocaleString("fr-FR")}</span>
+            </span>
+          )}
+        </div>
+      )}
+
       <div className="glass-strong rounded-xl overflow-hidden max-w-4xl mx-auto">
-        {sales.length === 0 ? (
+        {filtered.length === 0 ? (
           <p className="px-4 py-6 text-center text-[rgb(var(--muted))] text-sm">
-            {data ? "Aucune vente." : "Chargement…"}
+            {!data ? "Chargement…" : sq ? "Aucune vente ne correspond à ta recherche." : "Aucune vente."}
           </p>
         ) : (
           <table className="w-full text-sm">
