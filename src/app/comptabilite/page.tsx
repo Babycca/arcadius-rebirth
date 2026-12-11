@@ -164,7 +164,7 @@ export default function ComptabilitePage() {
     load();
   }, []);
 
-  async function patchBonus(agentId: string, body: { enabled: boolean; amount?: number }) {
+  async function patchBonus(agentId: string, body: { enabled: boolean; amount?: number | null }) {
     await fetch(`/api/accounting/agents/${agentId}/bonus`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -184,7 +184,18 @@ export default function ComptabilitePage() {
     setData((d) =>
       d ? { ...d, agents: d.agents.map((a) => (a.id === agent.id ? { ...a, bonusEnabled: enabled } : a)) } : d
     );
-    await patchBonus(agent.id, { enabled });
+    // Décocher / recocher remet la prime normale du grade (efface une prime
+    // exceptionnelle de la semaine). Grade sans prime de base : on garde le
+    // montant saisi à la main.
+    if (agent.ruleBonusAmount > 0) await patchBonus(agent.id, { enabled, amount: null });
+    else await patchBonus(agent.id, { enabled });
+  }
+
+  // Prime exceptionnelle : cliquer sur le montant pour le changer pour cette
+  // semaine seulement (l'archivage repart sur la prime normale).
+  function startEditBonus(agent: AgentSummary) {
+    setBonusPromptFor(agent.id);
+    setBonusPromptValue(String(agent.bonusAmount));
   }
 
   async function confirmBonusAmount(agentId: string) {
@@ -516,9 +527,28 @@ export default function ComptabilitePage() {
                           <span className="text-xs text-[rgb(var(--muted))]">{a.bonusEnabled ? "Oui" : "Non"}</span>
                         )
                       )}
-                      {a.bonusEnabled && a.bonusAmount > 0 && (
-                        <span className="text-xs text-[rgb(var(--muted))]">${a.bonusAmount.toLocaleString("fr-FR")}</span>
-                      )}
+                      {a.bonusEnabled && (a.bonusAmount > 0 || canTogglePrimes) &&
+                        (canTogglePrimes ? (
+                          <button
+                            type="button"
+                            onClick={() => startEditBonus(a)}
+                            title="Changer la prime pour cette semaine seulement"
+                            className={`text-xs rounded-md px-1.5 py-0.5 -mx-1.5 hover:bg-white/[0.06] hover:text-[rgb(var(--foreground))] transition-colors ${
+                              a.ruleBonusAmount > 0 && a.bonusAmount !== a.ruleBonusAmount
+                                ? "text-amber-300"
+                                : "text-[rgb(var(--muted))]"
+                            }`}
+                          >
+                            ${a.bonusAmount.toLocaleString("fr-FR")}
+                            {a.ruleBonusAmount > 0 && a.bonusAmount !== a.ruleBonusAmount && (
+                              <span className="ml-1 text-[10px] opacity-80">(exceptionnelle)</span>
+                            )}
+                          </button>
+                        ) : (
+                          a.bonusAmount > 0 && (
+                            <span className="text-xs text-[rgb(var(--muted))]">${a.bonusAmount.toLocaleString("fr-FR")}</span>
+                          )
+                        ))}
                       {!canTogglePrimes && !a.bonusEnabled && a.ruleBonusAmount === 0 && (
                         <span className="text-xs text-[rgb(var(--muted))]">—</span>
                       )}
