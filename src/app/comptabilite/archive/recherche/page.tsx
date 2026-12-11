@@ -83,6 +83,11 @@ function shortWeek(s: string) {
   return m ? m[0] : s;
 }
 
+// Une fiche client = un nom + un numéro. Deux « Emy Gomez » avec des numéros
+// différents font deux fiches ; les achats sans numéro ont leur propre fiche.
+const normPhone = (p: string | null | undefined) => (p ?? "").replace(/\s+/g, "");
+const clientKey = (name: string, phone: string) => `${name.trim().toLowerCase()}|${normPhone(phone)}`;
+
 const money = (n: number) => `$${n.toLocaleString("fr-FR")}`;
 const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleDateString("fr-FR") : "—");
 
@@ -251,17 +256,14 @@ export default function AccountingSearchPage() {
   const clients = useMemo(() => {
     const map = new Map<
       string,
-      { name: string; phone: string; phones: string[]; count: number; total: number; houses: string[]; last: string }
+      { key: string; name: string; phone: string; count: number; total: number; houses: string[]; last: string }
     >();
     for (const r of typed) {
       if (r.client === "—") continue;
-      const k = r.client.toLowerCase();
-      const c = map.get(k) ?? { name: r.client, phone: "", phones: [], count: 0, total: 0, houses: [], last: "" };
+      const k = clientKey(r.client, r.phone);
+      const c = map.get(k) ?? { key: k, name: r.client, phone: r.phone.trim(), count: 0, total: 0, houses: [], last: "" };
       c.count++;
       c.total += r.price;
-      if (r.phone && !c.phones.includes(r.phone)) c.phones.push(r.phone);
-      // Numéro affiché = celui de l'achat le plus récent.
-      if (r.phone && (!c.phone || (r.date ?? "") > c.last)) c.phone = r.phone;
       if (r.house && !c.houses.includes(r.house)) c.houses.push(r.house);
       if (r.date && r.date > c.last) c.last = r.date;
       map.set(k, c);
@@ -270,7 +272,7 @@ export default function AccountingSearchPage() {
   }, [typed]);
 
   const shown = useMemo(() => {
-    const list = pick ? typed.filter((r) => r.client.toLowerCase() === pick) : [...typed];
+    const list = pick ? typed.filter((r) => clientKey(r.client, r.phone) === pick) : [...typed];
     const d = (r: Row) => r.date ?? "";
     list.sort((a, b) =>
       sort === "price"
@@ -302,21 +304,25 @@ export default function AccountingSearchPage() {
   const searching = query.length >= 2;
 
   function startEdit(c: { name: string; phone: string }) {
-    setEditKey(c.name.toLowerCase());
+    setEditKey(clientKey(c.name, c.phone));
     setEditName(c.name);
     setEditPhone(c.phone);
     setMergeInto("");
   }
 
-  async function saveClient(fromName: string) {
-    const target = mergeInto ? clients.find((c) => c.name.toLowerCase() === mergeInto) : undefined;
+  async function saveClient(fromName: string, fromPhone: string) {
+    const target = mergeInto ? clients.find((c) => c.key === mergeInto) : undefined;
+    // Même nom + même numéro qu'une autre fiche → les deux n'en feront plus qu'une.
+    const joins = !target && clients.find((c) => c.key === clientKey(editName, editPhone) && c.key !== clientKey(fromName, fromPhone));
     const ok = await confirm(
       target
         ? `Fusionner « ${fromName} » avec « ${target.name} » ? Tous ses achats passeront au nom de ${target.name}${
             target.phone ? ` (${target.phone})` : ""
           }.`
-        : `Appliquer la correction à tous les achats de « ${fromName} » ?`,
-      { confirmLabel: target ? "Fusionner" : "Corriger" }
+        : joins
+          ? `Une fiche « ${joins.name} »${joins.phone ? ` (${joins.phone})` : ""} existe déjà : les achats de cette fiche y seront rattachés et les deux n'en feront plus qu'une. Continuer ?`
+          : `Appliquer la correction à tous les achats de « ${fromName} »${fromPhone ? ` (${fromPhone})` : " (sans numéro)"} ?`,
+      { confirmLabel: target || joins ? "Fusionner" : "Corriger" }
     );
     if (!ok) return;
     setSaving(true);
@@ -325,8 +331,8 @@ export default function AccountingSearchPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
         target
-          ? { fromName, toName: target.name, ...(target.phone ? { toPhone: target.phone } : {}), merge: true }
-          : { fromName, toName: editName, toPhone: editPhone }
+          ? { fromName, fromPhone, toName: target.name, toPhone: target.phone, merge: true }
+          : { fromName, fromPhone, toName: editName, toPhone: editPhone, merge: !!joins }
       ),
     }).catch(() => null);
     setSaving(false);
@@ -335,7 +341,9 @@ export default function AccountingSearchPage() {
       return;
     }
     const data = (await res.json()) as { count: number };
-    toast(`Fiche corrigée — ${data.count} achat${data.count > 1 ? "s" : ""} mis à jour.`);
+    toast(
+      `${target || joins ? "Fiches fusionnées" : "Fiche corrigée"} — ${data.count} achat${data.count > 1 ? "s" : ""} mis à jour.`
+    );
     setEditKey(null);
     setPick(null);
     setReload((n) => n + 1);
@@ -459,7 +467,9 @@ export default function AccountingSearchPage() {
               </p>
               <div className="grid gap-3 mb-6" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
                 {clients.map((c) => {
-                  const k = c.name.toLowerCase();
+                  const k = c.key;
+                  // Autres fiches avec le même nom (autre numéro ou sans numéro).
+                  const homonyms = clients.filter((o) => o.key !== k && o.name.toLowerCase() === c.name.toLowerCase());
                   const on = pick === k;
                   return (
                     <div
@@ -509,9 +519,9 @@ export default function AccountingSearchPage() {
                           </button>
                         )}
                       </div>
-                      {c.phones.length > 1 && (
+                      {homonyms.length > 0 && (
                         <p className="mt-2 text-[11px] text-amber-300 flex items-center gap-1">
-                          <AlertTriangle size={11} /> {c.phones.length} numéros différents
+                          <AlertTriangle size={11} /> {homonyms.length + 1} fiches avec ce nom
                         </p>
                       )}
                       <div className="flex justify-between mt-3 text-[13px]">
@@ -549,9 +559,10 @@ export default function AccountingSearchPage() {
                               className="glass rounded-lg px-2.5 py-1.5 text-sm w-full outline-none mt-0.5 disabled:opacity-40"
                             />
                           </label>
-                          {c.phones.length > 1 && !mergeInto && (
-                            <div className="flex flex-wrap gap-1">
-                              {c.phones.map((p) => (
+                          {homonyms.some((o) => o.phone) && !mergeInto && (
+                            <div className="flex flex-wrap gap-1 items-center text-[11px] text-[rgb(var(--muted))]">
+                              Numéro d&apos;une autre fiche :
+                              {[...new Set(homonyms.map((o) => o.phone).filter(Boolean))].map((p) => (
                                 <button
                                   key={p}
                                   type="button"
@@ -579,10 +590,10 @@ export default function AccountingSearchPage() {
                                 options={[
                                   { value: "", label: "— Pas de fusion —" },
                                   ...clients
-                                    .filter((o) => o.name.toLowerCase() !== k)
+                                    .filter((o) => o.key !== k)
                                     .map((o) => ({
-                                      value: o.name.toLowerCase(),
-                                      label: o.phone ? `${o.name} (${o.phone})` : o.name,
+                                      value: o.key,
+                                      label: o.phone ? `${o.name} (${o.phone})` : `${o.name} (sans numéro)`,
                                     })),
                                 ]}
                               />
@@ -599,7 +610,7 @@ export default function AccountingSearchPage() {
                             <button
                               type="button"
                               disabled={saving || (!mergeInto && !editName.trim())}
-                              onClick={() => saveClient(c.name)}
+                              onClick={() => saveClient(c.name, c.phone)}
                               className="text-xs rounded-lg px-3 py-1.5 bg-[rgb(var(--brand-500))] text-white disabled:opacity-50"
                             >
                               {saving ? "…" : mergeInto ? "Fusionner" : "Enregistrer"}

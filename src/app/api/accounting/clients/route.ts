@@ -22,15 +22,27 @@ export async function PATCH(req: NextRequest) {
   const toPhone: string | null | undefined =
     typeof body?.toPhone === "string" ? body.toPhone.trim() || null : undefined;
   const merge = body?.merge === true;
+  // La fiche visée = nom + numéro (vide = achats sans numéro).
+  const fromPhone = typeof body?.fromPhone === "string" ? body.fromPhone.trim() : "";
   if (!fromName || !toName) return NextResponse.json({ error: "Nom manquant" }, { status: 400 });
 
   const match = { equals: fromName, mode: "insensitive" as const };
   const phoneData = toPhone === undefined ? {} : { clientPhone: toPhone };
+  // Les numéros peuvent avoir été tapés avec des espaces : on compare sans.
+  const samePhone = (p: string | null) => (p ?? "").replace(/\s+/g, "") === fromPhone.replace(/\s+/g, "");
+
+  const [saleRows, legacyRows] = await Promise.all([
+    prisma.sale.findMany({ where: { clientName: match }, select: { id: true, clientPhone: true } }),
+    prisma.legacySale.findMany({ where: { clientName: match }, select: { id: true, clientPhone: true } }),
+  ]);
+  const saleIds = saleRows.filter((s) => samePhone(s.clientPhone)).map((s) => s.id);
+  const legacyIds = legacyRows.filter((s) => samePhone(s.clientPhone)).map((s) => s.id);
 
   const [sales, legacy, garages] = await prisma.$transaction([
-    prisma.sale.updateMany({ where: { clientName: match }, data: { clientName: toName, ...phoneData } }),
-    prisma.legacySale.updateMany({ where: { clientName: match }, data: { clientName: toName, ...phoneData } }),
-    prisma.garageSale.updateMany({ where: { name: match }, data: { name: toName } }),
+    prisma.sale.updateMany({ where: { id: { in: saleIds } }, data: { clientName: toName, ...phoneData } }),
+    prisma.legacySale.updateMany({ where: { id: { in: legacyIds } }, data: { clientName: toName, ...phoneData } }),
+    // Les garages n'ont pas de numéro : ils suivent la fiche « sans numéro ».
+    prisma.garageSale.updateMany({ where: fromPhone ? { id: "__aucun__" } : { name: match }, data: { name: toName } }),
   ]);
   const count = sales.count + legacy.count + garages.count;
 
@@ -42,8 +54,8 @@ export async function PATCH(req: NextRequest) {
     entityType: "Client",
     entityId: null,
     summary: merge
-      ? `${actorName} a fusionné la fiche client « ${fromName} » avec « ${toName} » (${count} achat${count > 1 ? "s" : ""})`
-      : `${actorName} a corrigé la fiche client « ${fromName} »${fromName !== toName ? ` → « ${toName} »` : ""}${
+      ? `${actorName} a fusionné la fiche client « ${fromName} »${fromPhone ? ` (${fromPhone})` : " (sans numéro)"} avec « ${toName} »${toPhone ? ` (${toPhone})` : ""} (${count} achat${count > 1 ? "s" : ""})`
+      : `${actorName} a corrigé la fiche client « ${fromName} »${fromPhone ? ` (${fromPhone})` : ""}${fromName !== toName ? ` → « ${toName} »` : ""}${
           toPhone !== undefined ? `, téléphone : ${toPhone ?? "aucun"}` : ""
         } (${count} achat${count > 1 ? "s" : ""})`,
   });
