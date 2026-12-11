@@ -303,7 +303,7 @@ export default function DisponibilitesClient() {
           ))}
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto overflow-y-hidden py-1">
           {view === WEEK ? (
             <div className="dsp-wgrid">
               <div className="dsp-whead">
