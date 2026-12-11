@@ -533,16 +533,9 @@ export default function ComptabilitePage() {
                             type="button"
                             onClick={() => startEditBonus(a)}
                             title="Changer la prime pour cette semaine seulement"
-                            className={`text-xs rounded-md px-1.5 py-0.5 -mx-1.5 hover:bg-white/[0.06] hover:text-[rgb(var(--foreground))] transition-colors ${
-                              a.ruleBonusAmount > 0 && a.bonusAmount !== a.ruleBonusAmount
-                                ? "text-amber-300"
-                                : "text-[rgb(var(--muted))]"
-                            }`}
+                            className="text-xs rounded-md px-1.5 py-0.5 -mx-1.5 text-[rgb(var(--muted))] hover:bg-white/[0.06] hover:text-[rgb(var(--foreground))] transition-colors"
                           >
                             ${a.bonusAmount.toLocaleString("fr-FR")}
-                            {a.ruleBonusAmount > 0 && a.bonusAmount !== a.ruleBonusAmount && (
-                              <span className="ml-1 text-[10px] opacity-80">(exceptionnelle)</span>
-                            )}
                           </button>
                         ) : (
                           a.bonusAmount > 0 && (
