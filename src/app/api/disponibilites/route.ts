@@ -39,6 +39,19 @@ export async function GET() {
   const idleBy = new Set(presence.filter((p) => p.value.endsWith("#idle")).map((p) => p.key.slice("presence-page:".length)));
   const ONLINE_MS = 5 * 60 * 1000;
   const dispoBy = new Map(rows.map((r) => [r.key.slice("dispo:".length), parseDispo(r.value)]));
+  // Mise à jour unique des anciennes fiches (journée 00h–24h) vers le
+  // nouveau format (journée 07h–07h) : elles sont réenregistrées converties.
+  const old = rows.filter((r) => !r.value.includes('"v":2'));
+  if (old.length) {
+    await Promise.all(
+      old.map((r) =>
+        prisma.appSetting.update({
+          where: { key: r.key },
+          data: { value: JSON.stringify(dispoBy.get(r.key.slice("dispo:".length))) },
+        })
+      )
+    ).catch(() => {});
+  }
   const absentUntil = new Map<string, string>();
   for (const a of absences) {
     const end = new Date(a.endDate);
@@ -81,7 +94,7 @@ export async function PATCH(req: NextRequest) {
   const agent = await prisma.agent.findUnique({ where: { id: agentId }, select: { firstName: true, lastName: true } });
   if (!agent) return NextResponse.json({ error: "Agent introuvable" }, { status: 404 });
 
-  const dispo = parseDispo({ slots: body?.slots, note: body?.note });
+  const dispo = parseDispo({ v: 2, slots: body?.slots, note: body?.note });
   const key = dispoKey(agentId);
   const value = JSON.stringify(dispo);
   await prisma.appSetting.upsert({ where: { key }, update: { value }, create: { key, value } });

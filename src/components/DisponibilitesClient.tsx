@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CalendarClock, Clock, Pencil, Plus, X } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import LabeledSelect from "@/components/LabeledSelect";
-import { DISPO_DAYS, fmtMin, parseTime, type Slot } from "@/lib/disponibilites";
+import { DISPO_DAYS, dispoNow, fmtMin, parseTime, type Slot } from "@/lib/disponibilites";
 
 type Agent = {
   id: string;
@@ -21,9 +21,9 @@ type Data = { me: string; canEdit: boolean; agents: Agent[] };
 const COLORS = ["#ec4899", "#8b5cf6", "#3b82f6", "#f59e0b", "#10b981", "#ef4444", "#06b6d4", "#a855f7"];
 const WEEK = 7; // onglet « Toute la semaine »
 
+// Journée de 07:00 à 06:59 : avant 7h du matin, on est encore sur la veille.
 function nowInfo() {
-  const d = new Date();
-  return { day: (d.getDay() + 6) % 7, min: d.getHours() * 60 + d.getMinutes() };
+  return dispoNow();
 }
 function isFreeNow(a: Agent) {
   if (a.absentUntil) return false;
@@ -131,7 +131,7 @@ export default function DisponibilitesClient() {
     const s = parseTime(from);
     const e = parseTime(to, true);
     if (s === null || e === null || e <= s) {
-      toast("Horaire invalide : l'heure de fin doit être après l'heure de début.", "error");
+      toast("Horaire invalide : la journée va de 07:00 à 07:00 le lendemain, la fin doit être après le début.", "error");
       return;
     }
     save(fiche, [...fiche.slots, [day, s, e]], fiche.note);
@@ -342,7 +342,7 @@ export default function DisponibilitesClient() {
             <div className="dsp-grid">
               <div className="dsp-hours">
                 {[0, 4, 8, 12, 16, 20, 24].map((h) => (
-                  <span key={h}>{h}h</span>
+                  <span key={h}>{(h + 7) % 24}h</span>
                 ))}
                 {/* Repère de l'heure actuelle (seulement sur le jour d'aujourd'hui). */}
                 {view === today && (

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarClock, ChevronRight } from "lucide-react";
-import { fmtMin, type Slot } from "@/lib/disponibilites";
+import { dispoNow, fmtMin, type Slot } from "@/lib/disponibilites";
 
 // Tableau de bord (design Glass) : les agents disponibles à l'heure actuelle,
 // d'après la page Disponibilités. Calculé avec l'heure de l'ordinateur.
@@ -11,9 +11,7 @@ type Agent = { id: string; name: string; avatarUrl: string | null; slots: Slot[]
 
 function freeUntil(a: Agent): number | null {
   if (a.absentUntil) return null;
-  const d = new Date();
-  const day = (d.getDay() + 6) % 7;
-  const min = d.getHours() * 60 + d.getMinutes();
+  const { day, min } = dispoNow();
   const s = a.slots.find(([sd, st, en]) => sd === day && min >= st && min < en);
   return s ? s[2] : null;
 }
