@@ -6,7 +6,7 @@ import { PageShell, PageHeader } from "@/components/PageShell";
 import { usePermissions } from "@/lib/use-permissions";
 import { useDialog } from "@/components/DialogProvider";
 import { useToast } from "@/components/ToastProvider";
-import { ArrowLeft, ChevronLeft, ChevronRight, PlusCircle, Pencil, Trash2, LogIn, Eraser, Search, Download, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, PlusCircle, Pencil, Trash2, LogIn, Eraser, Search, Download, RotateCcw, X, Archive } from "lucide-react";
 import LabeledSelect from "@/components/LabeledSelect";
 
 type LogRow = {
@@ -37,6 +37,7 @@ const TYPE_LABELS: Record<string, string> = {
   Absence: "Absences",
   Sanction: "Sanctions",
   Client: "Fiches client",
+  Journal: "Journal",
 };
 const typeLabel = (t: string) => TYPE_LABELS[t] ?? t;
 
@@ -112,6 +113,10 @@ export default function AuditLogPage() {
   const [clearing, setClearing] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [isPatron, setIsPatron] = useState(false);
+  const [tab, setTab] = useState<"journal" | "archives">("journal");
+  const [archivedBefore, setArchivedBefore] = useState<string | null>(null);
+  const [archivedCount, setArchivedCount] = useState(0);
+  const [archiving, setArchiving] = useState(false);
   const pageSize = 50;
 
   useEffect(() => {
@@ -130,6 +135,7 @@ export default function AuditLogPage() {
     const r = periodRange(period, customFrom, customTo);
     if (r.from) params.set("from", r.from);
     if (r.to) params.set("to", r.to);
+    if (tab === "archives") params.set("archives", "1");
     return params;
   }
 
@@ -148,11 +154,13 @@ export default function AuditLogPage() {
       setTotal(data.total);
       setEntityTypes(data.entityTypes);
       setAgents(data.agents ?? []);
+      setArchivedBefore(data.archivedBefore ?? null);
+      setArchivedCount(data.archivedCount ?? 0);
       setLoading(false);
     });
   }
 
-  const filterKey = [actionFilter, entityFilter, agentFilter, q, period, customFrom, customTo].join("|");
+  const filterKey = [tab, actionFilter, entityFilter, agentFilter, q, period, customFrom, customTo].join("|");
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -213,9 +221,31 @@ export default function AuditLogPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `journal-arcadius-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `${tab === "archives" ? "archives-" : ""}journal-arcadius-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  async function handleArchive() {
+    const ok = await confirm(
+      "Archiver le journal ? Toutes les actions jusqu'à maintenant passeront dans l'onglet « Archives ». Rien n'est effacé, tu pourras toujours les consulter.",
+      { confirmLabel: "Archiver" }
+    );
+    if (!ok) return;
+    setArchiving(true);
+    const res = await fetch("/api/audit-log", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "archive" }),
+    }).catch(() => null);
+    setArchiving(false);
+    if (res?.ok) {
+      toast("Journal archivé.");
+      setPage(0);
+      load();
+    } else {
+      toast("Échec de l'archivage.", "error");
+    }
   }
 
   async function handleClear() {
@@ -269,6 +299,34 @@ export default function AuditLogPage() {
         title="Journal d'activité"
         subtitle={`${total} action${total > 1 ? "s" : ""}${hasFilters ? " trouvée" + (total > 1 ? "s" : "") : " enregistrée" + (total > 1 ? "s" : "")}`}
       />
+
+      <div className="flex gap-1 mb-3 p-1 rounded-xl glass w-fit">
+        {(
+          [
+            ["journal", "Journal"],
+            ["archives", `Archives${archivedCount ? ` (${archivedCount})` : ""}`],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className={`text-sm rounded-lg px-3.5 py-1.5 transition-colors ${
+              tab === k
+                ? "bg-[rgb(var(--brand-500)/0.2)] text-[rgb(var(--foreground))] shadow-[inset_0_0_0_1px_rgb(var(--brand-500)/0.45)]"
+                : "text-[rgb(var(--muted))] hover:text-[rgb(var(--foreground))]"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "archives" && (
+        <p className="text-xs text-[rgb(var(--muted))] mb-3">
+          {archivedBefore
+            ? `Actions enregistrées avant le ${new Date(archivedBefore).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })}.`
+            : "Aucune archive pour l'instant. Le patron peut archiver le journal depuis l'onglet « Journal »."}
+        </p>
+      )}
 
       <div className="flex gap-2 mb-3 flex-wrap items-center justify-between">
         <div className="flex gap-2 flex-wrap items-center">
@@ -335,6 +393,17 @@ export default function AuditLogPage() {
             <Download size={13} />
             {exporting ? "Export…" : "Exporter"}
           </button>
+          {isPatron && tab === "journal" && (
+            <button
+              onClick={handleArchive}
+              disabled={archiving || total === 0}
+              className="flex items-center gap-1.5 text-xs text-[rgb(var(--muted))] hover:text-[rgb(var(--foreground))] hover:bg-white/[0.05] rounded-lg px-3 py-2 disabled:opacity-50"
+              title="Ranger toutes les actions actuelles dans l'onglet Archives"
+            >
+              <Archive size={13} />
+              {archiving ? "Archivage…" : "Archiver le journal"}
+            </button>
+          )}
           {isPatron && (
             <button
               onClick={handleClear}
