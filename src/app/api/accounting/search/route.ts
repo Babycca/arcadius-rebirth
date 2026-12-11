@@ -17,6 +17,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 
   const q = (req.nextUrl.searchParams.get("q") ?? "").trim();
+  // "client" (nom, n° d'habitation, téléphone) ou "agent" (ventes d'un agent).
+  const byAgent = req.nextUrl.searchParams.get("by") === "agent";
   if (q.length < 2) return NextResponse.json({ sales: [], garages: [], legacySales: [] });
 
   // Agents dont le nom correspond à la recherche (« Hayden », « Emy Gomez »…)
@@ -30,41 +32,45 @@ export async function GET(req: NextRequest) {
     .filter((a) => `${a.firstName} ${a.lastName}`.toLowerCase().includes(ql))
     .map((a) => a.id);
 
+  const agentIn = { agentId: { in: matchingAgentIds } };
+
   const [resets, sales, garages, legacySales] = await Promise.all([
     prisma.weeklyReset.findMany({ select: { weekId: true } }),
     prisma.sale.findMany({
-      where: {
-        OR: [
-          { clientName: { contains: q, mode: "insensitive" } },
-          { houseNumber: { contains: q } },
-          { clientPhone: { contains: q } },
-          ...(matchingAgentIds.length ? [{ agentId: { in: matchingAgentIds } }] : []),
-        ],
-      },
+      where: byAgent
+        ? agentIn
+        : {
+            OR: [
+              { clientName: { contains: q, mode: "insensitive" } },
+              { houseNumber: { contains: q } },
+              { clientPhone: { contains: q } },
+            ],
+          },
       orderBy: { date: "desc" },
       take: 300,
     }),
     prisma.garageSale.findMany({
-      where: {
-        OR: [
-          { houseNumber: { contains: q } },
-          { name: { contains: q, mode: "insensitive" } },
-          { type: { contains: q, mode: "insensitive" } },
-          ...(matchingAgentIds.length ? [{ agentId: { in: matchingAgentIds } }] : []),
-        ],
-      },
+      where: byAgent
+        ? agentIn
+        : {
+            OR: [
+              { houseNumber: { contains: q } },
+              { name: { contains: q, mode: "insensitive" } },
+            ],
+          },
       orderBy: { date: "desc" },
       take: 300,
     }),
     prisma.legacySale.findMany({
-      where: {
-        OR: [
-          { clientName: { contains: q, mode: "insensitive" } },
-          { houseNumber: { contains: q } },
-          { agentName: { contains: q, mode: "insensitive" } },
-          { clientPhone: { contains: q } },
-        ],
-      },
+      where: byAgent
+        ? { agentName: { contains: q, mode: "insensitive" } }
+        : {
+            OR: [
+              { clientName: { contains: q, mode: "insensitive" } },
+              { houseNumber: { contains: q } },
+              { clientPhone: { contains: q } },
+            ],
+          },
       include: { archive: { select: { label: true } } },
       orderBy: { date: "desc" },
       take: 300,

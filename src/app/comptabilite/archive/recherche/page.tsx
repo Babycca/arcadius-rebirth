@@ -152,6 +152,7 @@ export default function AccountingSearchPage() {
   const [sort, setSort] = useState("date");
   const [kinds, setKinds] = useState<Set<Kind>>(new Set(["sale", "garage", "legacy"]));
   const [pick, setPick] = useState<string | null>(null);
+  const [by, setBy] = useState<"client" | "agent">("client");
   const reqId = useRef(0);
   const { isAdmin } = useCanEdit();
   const { confirm } = useDialog();
@@ -178,7 +179,7 @@ export default function AccountingSearchPage() {
     }
     const id = ++reqId.current;
     setLoading(true);
-    fetch(`/api/accounting/search?q=${encodeURIComponent(query)}`)
+    fetch(`/api/accounting/search?by=${by}&q=${encodeURIComponent(query)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { sales: SaleResult[]; garages: GarageResult[]; legacySales: LegacySaleResult[] } | null) => {
         if (id !== reqId.current) return;
@@ -226,7 +227,7 @@ export default function AccountingSearchPage() {
         setRows(all);
       })
       .catch(() => id === reqId.current && setLoading(false));
-  }, [query, reload]);
+  }, [query, reload, by]);
 
   // Filtres agent + période (avant les types, pour compter chaque type).
   const base = useMemo(() => {
@@ -354,16 +355,42 @@ export default function AccountingSearchPage() {
     <PageShell>
       <PageHeader
         title="Recherche Comptabilité"
-        subtitle="Cherche un client, un numéro d'habitation, un téléphone ou un agent à travers toutes les semaines, archivées ou non"
+        subtitle="Cherche un client (nom, n° d'habitation, téléphone) ou toutes les ventes d'un agent, à travers toutes les semaines, archivées ou non"
       />
 
+      <div className="flex items-center gap-2 mb-2.5">
+        <span className="text-xs text-[rgb(var(--muted))]">Chercher un</span>
+        <div className="flex gap-1 p-1 rounded-xl glass">
+          {(
+            [
+              ["client", "Client"],
+              ["agent", "Agent"],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              onClick={() => {
+                setBy(k);
+                setAgent("");
+              }}
+              className={`text-sm rounded-lg px-3.5 py-1 transition-colors ${
+                by === k
+                  ? "bg-[rgb(var(--brand-500)/0.2)] text-[rgb(var(--foreground))] shadow-[inset_0_0_0_1px_rgb(var(--brand-500)/0.45)]"
+                  : "text-[rgb(var(--muted))] hover:text-[rgb(var(--foreground))]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="relative mb-3">
         <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[rgb(var(--muted))]" />
         <input
           autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Nom, n° d'habitation, téléphone ou agent…"
+          placeholder={by === "agent" ? "Nom de l'agent…" : "Nom du client, n° d'habitation ou téléphone…"}
           className="glass rounded-xl pl-11 pr-11 py-3 text-[15px] w-full outline-none border border-[rgb(var(--brand-500)/0.4)] focus:border-[rgb(var(--brand-500))]"
         />
         {q && (
@@ -430,7 +457,7 @@ export default function AccountingSearchPage() {
               <p className="text-xs text-[rgb(var(--muted))] mb-2.5">
                 {pick ? "Fiche client — clique à nouveau pour tout revoir" : "Clients — clique sur une fiche pour ne voir que ses achats"}
               </p>
-              <div className="grid gap-3 mb-6" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" }}>
+              <div className="grid gap-3 mb-6" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
                 {clients.map((c) => {
                   const k = c.name.toLowerCase();
                   const on = pick === k;
