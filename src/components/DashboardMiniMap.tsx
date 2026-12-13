@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 
-// Mini-carte décorative du tableau de bord : l'image et les points fictifs
-// apparaissent ENSEMBLE (fondu), une fois l'image chargée.
+// Mini-carte décorative du tableau de bord. L'image est affichée exactement
+// comme avant ; les points fictifs ne sont ajoutés qu'une fois l'image
+// chargée, pour qu'ils n'apparaissent jamais sur un cadre vide.
 export default function DashboardMiniMap({
   imageUrl,
   dots,
@@ -16,32 +17,31 @@ export default function DashboardMiniMap({
   const [ready, setReady] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
 
-  // Image déjà en cache : onLoad peut ne jamais se déclencher.
+  // Image déjà en cache : onLoad a pu passer avant que React l'écoute.
   useEffect(() => {
-    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) setReady(true);
+    const img = imgRef.current;
+    if (img?.complete && img.naturalWidth > 0) setReady(true);
   }, []);
 
   return (
-    <div className="relative flex-1 rounded-lg overflow-hidden border border-white/[0.08] min-h-[180px] bg-black/20">
-      <div className={`absolute inset-0 transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          ref={imgRef}
-          src={imageUrl}
-          alt=""
-          decoding="async"
-          onLoad={() => setReady(true)}
-          className="absolute inset-0 w-full h-full object-cover opacity-80"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-        {dots.map(([x, y, c], i) => (
+    <div className="relative flex-1 rounded-lg overflow-hidden border border-white/[0.08] min-h-[180px]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={imgRef}
+        src={imageUrl}
+        alt=""
+        onLoad={() => setReady(true)}
+        className="absolute inset-0 w-full h-full object-cover opacity-80"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+      {ready &&
+        dots.map(([x, y, c], i) => (
           <span
             key={i}
             className="absolute w-1.5 h-1.5 rounded-full -translate-x-1/2 -translate-y-1/2 ring-2 ring-black/30"
             style={{ left: `${x}%`, top: `${y}%`, backgroundColor: colors[c] }}
           />
         ))}
-      </div>
       <span className="absolute bottom-3 right-3 text-xs font-medium rounded-full px-3 py-1.5 bg-black/45 text-white/90">
         Ouvrir la carte →
       </span>
