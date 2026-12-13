@@ -28,7 +28,6 @@ export const NAV_ITEMS: { href: string; icon: typeof Home; label: string; permis
   { href: "/dashboard", icon: Home, label: "Tableau de bord" },
   { href: "/profil", icon: User, label: "Mon profil" },
   { href: "/carte-biens-reserves", icon: MapIcon, label: "Carte des biens réservés" },
-  { href: "/carte-prix-villas", icon: Tag, label: "Carte des prix des villas" },
   { href: "/prix-fixe", icon: Tag, label: "Prix fixe" },
   { href: "/tarifs", icon: Images, label: "Tarifs" },
   { href: "/interieurs-possibles", icon: Sofa, label: "Intérieurs possibles" },

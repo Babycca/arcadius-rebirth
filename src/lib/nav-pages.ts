@@ -7,7 +7,6 @@ export const NAV_PAGES: { href: string; label: string }[] = [
   { href: "/dashboard", label: "Tableau de bord" },
   { href: "/profil", label: "Mon profil" },
   { href: "/carte-biens-reserves", label: "Carte des biens réservés" },
-  { href: "/carte-prix-villas", label: "Carte des prix des villas" },
   { href: "/prix-fixe", label: "Prix fixe" },
   { href: "/tarifs", label: "Tarifs" },
   { href: "/interieurs-possibles", label: "Intérieurs possibles" },

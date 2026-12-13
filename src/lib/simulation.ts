@@ -16,6 +16,7 @@ export type SimAccount = {
   lastName: string;
   passwordHash: string;
   createdAt: string;
+  grade?: string; // grade dans la simulation (Patron par défaut)
 };
 
 export function simulationEnabled() {
@@ -58,10 +59,13 @@ export async function authorizeSimulation(login: string, password: string) {
     firstName: acc.firstName,
     lastName: acc.lastName,
     role: "ADMIN",
-    grade: "Staff", // grade masqué des listes d'agents
+    // Grade choisi par le Patron (Patron par défaut) : il peut saisir des
+    // ventes et elles apparaissent en compta. Dans la copie seulement.
+    grade: acc.grade && acc.grade !== "Staff" ? acc.grade : "Patron",
     active: true,
     mustChangePassword: false,
-    editorMode: true,
+    // Mode éditeur désactivé à chaque connexion : il l'active lui-même s'il veut modifier.
+    editorMode: false,
     passwordHash: acc.passwordHash,
   };
   const agent = await sim.agent.upsert({

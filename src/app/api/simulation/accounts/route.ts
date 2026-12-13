@@ -32,6 +32,7 @@ export async function POST(req: NextRequest) {
   const lastName = String(body?.lastName ?? "").trim().slice(0, 40);
   const login = String(body?.login ?? "").trim().toLowerCase();
   const password = String(body?.password ?? "");
+  const grade = String(body?.grade ?? "Patron").trim().slice(0, 40) || "Patron";
   if (!firstName || !login || password.length < 6)
     return NextResponse.json({ error: "Prénom, identifiant et mot de passe (6 caractères min.) obligatoires." }, { status: 400 });
   if (!/^[a-z0-9._-]{3,30}$/.test(login))
@@ -50,7 +51,23 @@ export async function POST(req: NextRequest) {
     lastName,
     passwordHash: await bcrypt.hash(password, 10),
     createdAt: new Date().toISOString(),
+    grade,
   });
+  await writeSimAccounts(list);
+  return NextResponse.json({ ok: true });
+}
+
+// Changer le grade d'un accès (pris en compte à sa prochaine connexion).
+export async function PATCH(req: NextRequest) {
+  if (!(await guard())) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  const body = await req.json().catch(() => null);
+  const id = String(body?.id ?? "");
+  const grade = String(body?.grade ?? "").trim().slice(0, 40);
+  if (!id || !grade) return NextResponse.json({ error: "Grade manquant" }, { status: 400 });
+  const list = await readSimAccounts();
+  const acc = list.find((a) => a.id === id);
+  if (!acc) return NextResponse.json({ error: "Accès introuvable" }, { status: 404 });
+  acc.grade = grade;
   await writeSimAccounts(list);
   return NextResponse.json({ ok: true });
 }

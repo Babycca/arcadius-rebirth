@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, FlaskConical, Trash2, UserPlus, Copy } from "lucide-react";
 import { PageShell, PageHeader } from "@/components/PageShell";
+import GradeSelect from "@/components/GradeSelect";
 import { useDialog } from "@/components/DialogProvider";
 import { useToast } from "@/components/ToastProvider";
 
-type Account = { id: string; login: string; firstName: string; lastName: string; createdAt: string };
+type Account = { id: string; login: string; firstName: string; lastName: string; createdAt: string; grade?: string };
 
 const INPUT = "glass rounded-lg px-3 py-2 text-sm w-full outline-none border border-transparent focus:border-[rgb(var(--brand-500)/0.5)]";
 
@@ -17,7 +18,8 @@ export default function SimulationPage() {
   const [state, setState] = useState<"loading" | "forbidden" | "ok">("loading");
   const [enabled, setEnabled] = useState(false);
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [form, setForm] = useState({ firstName: "", lastName: "", login: "", password: "" });
+  const [form, setForm] = useState({ firstName: "", lastName: "", login: "", password: "", grade: "Patron" });
+  const [grades, setGrades] = useState<string[]>(["Patron"]);
   const [saving, setSaving] = useState(false);
 
   function load() {
@@ -30,6 +32,26 @@ export default function SimulationPage() {
     });
   }
   useEffect(load, []);
+  useEffect(() => {
+    fetch("/api/commission-rules")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rules: { grade: string }[]) => {
+        const g = rules.map((r) => r.grade).filter((x) => x !== "Staff");
+        if (g.length) setGrades(g);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function changeGrade(a: Account, grade: string) {
+    const res = await fetch("/api/simulation/accounts", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: a.id, grade }),
+    }).catch(() => null);
+    if (!res?.ok) return toast("Changement impossible.", "error");
+    toast(`Grade de ${a.firstName} : ${grade} (à sa prochaine connexion).`);
+    load();
+  }
 
   function randomPassword() {
     const c = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -51,7 +73,7 @@ export default function SimulationPage() {
     const text = `Accès simulation Arcadius\nSite : ${location.origin}/login\nIdentifiant : ${form.login.trim().toLowerCase()}\nMot de passe : ${form.password}`;
     navigator.clipboard?.writeText(text).catch(() => {});
     toast("Accès créé — identifiants copiés, transmets-les au manager.");
-    setForm({ firstName: "", lastName: "", login: "", password: "" });
+    setForm({ firstName: "", lastName: "", login: "", password: "", grade: form.grade });
     load();
   }
 
@@ -104,6 +126,12 @@ export default function SimulationPage() {
                   Générer
                 </button>
               </div>
+              <div className="sm:col-span-2 flex items-center gap-3">
+                <span className="text-sm text-[rgb(var(--muted))] shrink-0">Grade dans la simulation</span>
+                <div className="flex-1">
+                  <GradeSelect value={form.grade} grades={grades} onChange={(g) => setForm({ ...form, grade: g })} />
+                </div>
+              </div>
             </div>
             <div className="flex justify-end mt-3">
               <button
@@ -132,6 +160,9 @@ export default function SimulationPage() {
                       Identifiant : {a.login} · créé le {new Date(a.createdAt).toLocaleDateString("fr-FR")}
                     </p>
                   </div>
+                  <div className="w-44 shrink-0">
+                    <GradeSelect value={a.grade || "Patron"} grades={grades} onChange={(g) => changeGrade(a, g)} />
+                  </div>
                   <button onClick={() => remove(a)} className="p-2 rounded-lg text-[rgb(var(--muted))] hover:text-[rgb(var(--danger))] hover:bg-white/[0.05]" aria-label="Retirer l'accès">
                     <Trash2 size={14} />
                   </button>
@@ -146,6 +177,7 @@ export default function SimulationPage() {
             <p>• Il voit tout le site comme un admin, avec un bandeau jaune « Mode simulation » en bas.</p>
             <p>• Tout ce qu&apos;il ajoute, modifie ou supprime va dans la copie : ton vrai site ne change jamais.</p>
             <p>• Pour remettre la copie à jour avec le vrai site (et effacer ses tests), réinitialise la base de simulation sur Neon. Les accès restent.</p>
+            <p>• Un changement de grade compte à la prochaine connexion du manager.</p>
             <p>• Retirer un accès le coupe tout de suite (en moins d&apos;une minute), même s&apos;il est connecté.</p>
           </div>
         </div>
