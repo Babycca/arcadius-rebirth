@@ -1,8 +1,9 @@
 import type { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/prisma";
+import { prisma, realPrisma, simulationPrisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit-log";
+import { authorizeSimulation } from "@/lib/simulation";
 
 type ExtendedUser = {
   username: string;
@@ -12,6 +13,7 @@ type ExtendedUser = {
   editorMode: boolean;
   avatarUrl: string | null;
   permissionsJson: string;
+  sim?: boolean;
 };
 
 export const authOptions: AuthOptions = {
@@ -27,10 +29,41 @@ export const authOptions: AuthOptions = {
       async authorize(credentials) {
         if (!credentials?.username || !credentials?.password) return null;
 
-        const agent = await prisma.agent.findUnique({
-          where: { loginHandle: credentials.username.trim().toLowerCase() },
-        });
-        if (!agent || !agent.active) return null;
+        const login = credentials.username.trim().toLowerCase();
+        // Toujours la VRAIE base ici (personne n'est encore connecté).
+        const agent = await realPrisma.agent.findUnique({ where: { loginHandle: login } });
+
+        // Pas un vrai agent → peut-être un compte « simulation » (managers légaux).
+        if (!agent) {
+          const simAgent = await authorizeSimulation(login, credentials.password);
+          if (!simAgent) return null;
+          const simName = `${simAgent.firstName} ${simAgent.lastName}`;
+          await simulationPrisma()
+            ?.auditLog.create({
+              data: {
+                actorId: simAgent.id,
+                actorName: simName,
+                action: "LOGIN",
+                entityType: "Agent",
+                entityId: simAgent.id,
+                summary: `${simName} s'est connecté(e) (simulation)`,
+              },
+            })
+            .catch(() => {});
+          return {
+            id: simAgent.id,
+            name: simName,
+            username: simAgent.loginHandle,
+            role: simAgent.role,
+            mustChangePassword: false,
+            accentColor: simAgent.accentColor,
+            editorMode: simAgent.editorMode,
+            avatarUrl: simAgent.avatarUrl,
+            permissionsJson: simAgent.permissionsJson,
+            sim: true,
+          };
+        }
+        if (!agent.active) return null;
 
         const valid = await bcrypt.compare(credentials.password, agent.passwordHash);
         if (!valid) return null;
@@ -71,6 +104,7 @@ export const authOptions: AuthOptions = {
         token.editorMode = extended.editorMode;
         token.avatarUrl = extended.avatarUrl;
         token.permissionsJson = extended.permissionsJson;
+        token.sim = extended.sim === true;
       }
       if (trigger === "update" && token.id) {
         const fresh = await prisma.agent.findUnique({ where: { id: token.id as string } });
@@ -94,6 +128,7 @@ export const authOptions: AuthOptions = {
         (session.user as Record<string, unknown>).editorMode = token.editorMode;
         (session.user as Record<string, unknown>).avatarUrl = token.avatarUrl;
         (session.user as Record<string, unknown>).permissionsJson = token.permissionsJson;
+        (session.user as Record<string, unknown>).sim = token.sim === true;
       }
       return session;
     },

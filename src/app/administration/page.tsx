@@ -16,7 +16,7 @@ import HouseNumberGapsAlert from "@/components/HouseNumberGapsAlert";
 import ClientSuggestionsToggle from "@/components/ClientSuggestionsToggle";
 import SeasonalThemeToggle from "@/components/SeasonalThemeToggle";
 import DesignToggle from "@/components/DesignToggle";
-import { Plus, KeyRound, Trash2, ChevronUp, ChevronDown, UserX, UserCheck, Archive, ScrollText, CalendarOff, ShieldAlert, Search, RefreshCw, ImageIcon } from "lucide-react";
+import { Plus, KeyRound, Trash2, ChevronUp, ChevronDown, UserX, UserCheck, Archive, ScrollText, CalendarOff, ShieldAlert, Search, RefreshCw, ImageIcon, FlaskConical } from "lucide-react";
 import Link from "next/link";
 
 type Agent = {
@@ -365,6 +365,15 @@ export default function AdministrationPage() {
           <ImageIcon size={14} />
           Banner Discord
         </Link>
+        {!(session?.user as { sim?: boolean } | undefined)?.sim && (
+          <Link
+            href="/administration/simulation"
+            className="inline-flex items-center gap-2 text-sm rounded-xl px-4 py-2.5 glass hover:border-[rgb(var(--brand-500)/0.4)] transition-colors"
+          >
+            <FlaskConical size={14} />
+            Accès simulation
+          </Link>
+        )}
       </div>
 
       <HouseNumberGapsAlert />
