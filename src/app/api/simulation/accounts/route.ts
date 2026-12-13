@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "crypto";
 import { authOptions } from "@/lib/auth";
-import { realPrisma } from "@/lib/prisma";
+import { realPrisma, simulationPrisma } from "@/lib/prisma";
 import { readSimAccounts, writeSimAccounts, simulationEnabled } from "@/lib/simulation";
 
 // Gestion des accès « simulation » : réservé au Patron, depuis le VRAI site
@@ -77,5 +77,27 @@ export async function DELETE(req: NextRequest) {
   const id = req.nextUrl.searchParams.get("id");
   const list = await readSimAccounts();
   await writeSimAccounts(list.filter((a) => a.id !== id));
+  // Dans la COPIE seulement : on efface aussi le compte et tout ce qu'il a
+  // saisi à son nom (ventes, garages, primes, absences, sanctions…).
+  if (id) await cleanSimulationAgent(`simulation-${id}`).catch(() => {});
   return NextResponse.json({ ok: true });
+}
+
+async function cleanSimulationAgent(loginHandle: string) {
+  const sim = simulationPrisma();
+  if (!sim) return;
+  const agent = await sim.agent.findUnique({ where: { loginHandle }, select: { id: true } });
+  if (!agent) return;
+  const agentId = agent.id;
+  await sim.$transaction([
+    sim.sale.deleteMany({ where: { agentId } }),
+    sim.deletedSale.deleteMany({ where: { agentId } }),
+    sim.garageSale.deleteMany({ where: { agentId } }),
+    sim.agentWeekBonus.deleteMany({ where: { agentId } }),
+    sim.absence.deleteMany({ where: { agentId } }),
+    sim.sanction.deleteMany({ where: { agentId } }),
+  ]);
+  await sim.agent.delete({ where: { id: agentId } }).catch(() =>
+    sim.agent.update({ where: { id: agentId }, data: { active: false } })
+  );
 }
