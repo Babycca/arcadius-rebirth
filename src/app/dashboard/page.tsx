@@ -12,6 +12,7 @@ import DashboardGreeting from "@/components/DashboardGreeting";
 import DashboardQuickAddSale from "@/components/DashboardQuickAddSale";
 import DashboardFavoriteMessages from "@/components/DashboardFavoriteMessages";
 import DashboardDispoNow from "@/components/DashboardDispoNow";
+import DashboardMiniMap from "@/components/DashboardMiniMap";
 import { NAV_ITEMS_BY_HREF } from "@/lib/nav-items";
 
 // Points décoratifs (fictifs) de la mini-carte : toujours les mêmes, rien
@@ -290,27 +291,7 @@ export default async function DashboardPage() {
             </h2>
             <ChevronRight size={16} className="text-[rgb(var(--muted))]" />
           </div>
-          <div className="relative flex-1 rounded-lg overflow-hidden border border-white/[0.08] min-h-[180px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={MAP_CONFIG.imageUrl}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="absolute inset-0 w-full h-full object-cover opacity-80"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-            {FAKE_DOTS.map(([x, y, c], i) => (
-              <span
-                key={i}
-                className="absolute w-1.5 h-1.5 rounded-full -translate-x-1/2 -translate-y-1/2 ring-2 ring-black/30"
-                style={{ left: `${x}%`, top: `${y}%`, backgroundColor: FAKE_DOT_COLORS[c] }}
-              />
-            ))}
-            <span className="absolute bottom-3 right-3 text-xs font-medium rounded-full px-3 py-1.5 bg-black/45 text-white/90 backdrop-blur-sm">
-              Ouvrir la carte →
-            </span>
-          </div>
+          <DashboardMiniMap imageUrl={MAP_CONFIG.imageUrl} dots={FAKE_DOTS} colors={FAKE_DOT_COLORS} />
         </Link>
       </div>
 
