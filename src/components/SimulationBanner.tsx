@@ -1,6 +1,7 @@
 "use client";
 
-import { useSession } from "next-auth/react";
+import { useEffect } from "react";
+import { useSession, signOut } from "next-auth/react";
 import { FlaskConical } from "lucide-react";
 
 // Bandeau toujours visible pour les comptes « simulation » : ils savent
@@ -8,6 +9,16 @@ import { FlaskConical } from "lucide-react";
 export default function SimulationBanner() {
   const { data } = useSession();
   const sim = (data?.user as { sim?: boolean } | undefined)?.sim;
+  // Si la simulation a été remise à zéro, son compte n'existe plus dans la
+  // copie : on le déconnecte pour qu'il se reconnecte (le compte est recréé).
+  useEffect(() => {
+    if (!sim) return;
+    fetch("/api/my-profile")
+      .then((r) => {
+        if (r.status === 401 || r.status === 404) signOut({ callbackUrl: "/login" });
+      })
+      .catch(() => {});
+  }, [sim]);
   if (!sim) return null;
   return (
     <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[9999] pointer-events-none">

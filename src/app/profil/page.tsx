@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useSession } from "next-auth/react";
+import { useSession, signOut } from "next-auth/react";
 import { PageShell } from "@/components/PageShell";
 import PersonalizeThemeModal from "@/components/PersonalizeThemeModal";
 import ChangePasswordModal from "@/components/ChangePasswordModal";
@@ -63,11 +63,20 @@ export default function ProfilPage() {
 
   function load() {
     fetch("/api/my-profile")
-      .then((r) => r.json())
-      .then((data: Profile) => {
+      .then(async (r) => {
+        // Compte introuvable (ex. simulation remise à zéro) : on reconnecte proprement
+        // au lieu de faire planter la page.
+        if (r.status === 401 || r.status === 404) {
+          signOut({ callbackUrl: "/login" });
+          return;
+        }
+        if (!r.ok) return;
+        const data = (await r.json()) as Profile;
+        if (!data?.payroll) return;
         setProfile(data);
         setPhone(data.phone ?? "");
-      });
+      })
+      .catch(() => {});
   }
 
   useEffect(() => {
