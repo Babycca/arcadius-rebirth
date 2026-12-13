@@ -4,8 +4,7 @@ import { getServerSession } from "next-auth";
 import { PageShell, PageHeader } from "@/components/PageShell";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
-import { categoryFor, MAP_CONFIG } from "@/lib/reserved-zone-categories";
-import { zoneCentroidPercent } from "@/lib/zone-centroid";
+import { MAP_CONFIG } from "@/lib/reserved-zone-categories";
 import { getArchivedWeekIds } from "@/lib/accounting/week";
 import { computeAgentPayroll } from "@/lib/accounting/payroll";
 import { HIDDEN_FROM_AGENT_LISTS_WHERE } from "@/lib/agent-filters";
@@ -15,20 +14,19 @@ import DashboardFavoriteMessages from "@/components/DashboardFavoriteMessages";
 import DashboardDispoNow from "@/components/DashboardDispoNow";
 import { NAV_ITEMS_BY_HREF } from "@/lib/nav-items";
 
+// Points décoratifs (fictifs) de la mini-carte : toujours les mêmes, rien
+// n'est lu en base. La vraie carte est sur /carte-biens-reserves.
+const FAKE_DOT_COLORS = ["#ef4444", "#3b82f6", "#a855f7", "#ec4899", "#22c55e", "#f59e0b", "#06b6d4"];
+const FAKE_DOTS: [number, number, number][] = [[41.2,39.4,2],[42.1,42.1,0],[36.7,32.9,0],[40.8,39.5,0],[43.3,44.4,0],[33.7,37.8,5],[38.2,39.3,4],[40.0,47.4,6],[45.0,34.5,2],[41.3,42.6,6],[40.7,41.4,0],[38.7,42.7,2],[45.2,34.3,4],[51.0,46.0,0],[32.0,37.7,4],[46.0,37.7,1],[41.5,38.9,1],[44.4,29.2,6],[42.3,41.7,2],[31.8,42.1,1],[39.4,41.9,2],[39.5,34.6,0],[57.3,40.5,5],[60.2,46.2,2],[68.0,41.6,4],[60.9,45.3,6],[60.7,39.3,0],[61.9,38.4,0],[63.3,50.7,5],[56.8,47.0,3],[66.0,38.4,1],[59.6,44.8,4],[51.0,40.5,3],[64.5,39.7,1],[63.1,42.0,3],[61.5,42.6,0],[61.9,43.8,5],[58.2,42.6,3],[54.8,39.6,2],[71.0,40.7,0],[58.8,40.3,4],[60.1,35.6,2],[53.1,80.2,3],[58.0,78.1,5],[47.4,81.7,1],[45.0,77.9,5],[45.3,82.3,4],[49.9,80.9,1],[37.5,76.7,4],[55.4,75.9,3],[62.3,78.9,6],[49.6,75.8,1],[58.9,72.7,0],[46.7,72.3,6],[44.8,77.7,5],[40.2,78.6,2],[60.1,61.1,1],[72.6,59.3,5],[67.1,65.1,5],[63.2,58.7,4],[62.8,62.8,0],[62.9,66.3,1],[65.6,61.8,5],[63.9,60.0,0],[67.1,60.9,1],[65.1,66.3,4],[39.9,61.5,4],[32.9,53.7,3],[35.7,52.7,0],[33.4,52.1,3],[30.1,56.2,5],[32.4,50.6,0],[78.1,31.6,6],[81.3,31.3,4],[77.5,31.0,2],[75.0,31.5,0],[68.3,73.7,4],[76.0,74.1,4],[76.4,66.3,6],[73.9,70.8,3]];
+
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
   const userId = (session?.user as { id?: string } | undefined)?.id;
 
-  const [zonesRaw, zoneCategories, archivedWeekIds] = await Promise.all([
-    prisma.reservedZone.findMany({ select: { id: true, categoryId: true, geometry: true } }),
-    prisma.reservedZoneCategory.findMany(),
-    getArchivedWeekIds(),
-  ]);
+  // La mini-carte des zones est une simple image (pas de lecture des zones
+  // en base) : le tableau de bord charge plus vite.
+  const archivedWeekIds = await getArchivedWeekIds();
   const weekWhere = { weekId: { notIn: archivedWeekIds } };
-
-  const zonePoints = zonesRaw
-    .map((z) => ({ ...z, pos: zoneCentroidPercent(z.geometry) }))
-    .filter((z): z is typeof z & { pos: { x: number; y: number } } => z.pos != null);
 
   const [weekSales, weekGarageSales] = await Promise.all([
     prisma.sale.findMany({ where: weekWhere }),
@@ -294,18 +292,24 @@ export default async function DashboardPage() {
           </div>
           <div className="relative flex-1 rounded-lg overflow-hidden border border-white/[0.08] min-h-[180px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={MAP_CONFIG.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-80" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-            {zonePoints.map((z) => {
-              const cat = categoryFor(zoneCategories, z.categoryId);
-              return (
-                <span
-                  key={z.id}
-                  className="absolute w-1.5 h-1.5 rounded-full -translate-x-1/2 -translate-y-1/2 ring-2 ring-black/30"
-                  style={{ left: `${z.pos.x}%`, top: `${z.pos.y}%`, backgroundColor: cat?.color ?? "#888" }}
-                />
-              );
-            })}
+            <img
+              src={MAP_CONFIG.imageUrl}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover opacity-80"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+            {FAKE_DOTS.map(([x, y, c], i) => (
+              <span
+                key={i}
+                className="absolute w-1.5 h-1.5 rounded-full -translate-x-1/2 -translate-y-1/2 ring-2 ring-black/30"
+                style={{ left: `${x}%`, top: `${y}%`, backgroundColor: FAKE_DOT_COLORS[c] }}
+              />
+            ))}
+            <span className="absolute bottom-3 right-3 text-xs font-medium rounded-full px-3 py-1.5 bg-black/45 text-white/90 backdrop-blur-sm">
+              Ouvrir la carte →
+            </span>
           </div>
         </Link>
       </div>
