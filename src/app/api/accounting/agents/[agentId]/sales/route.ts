@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getActiveWeekId, getArchivedWeekIds } from "@/lib/accounting/week";
+import { getNewRecordWeekId, getArchivedWeekIds } from "@/lib/accounting/week";
 import { sortByHouseNumberDesc } from "@/lib/accounting/sort-sales";
 import { canAccessPage } from "@/lib/page-access";
 import { hasServerPermission } from "@/lib/permissions-server";
@@ -89,7 +89,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ age
     return NextResponse.json({ error: "Numéro d'habitation, client, téléphone et prix sont requis." }, { status: 400 });
   }
 
-  const weekId = await getActiveWeekId();
+  // Toujours l'étiquette « en cours » : une vente ne doit jamais tomber dans
+  // une archive (bug quand on archivait avant lundi : la vente prenait le nom
+  // de la semaine calendaire = celui de l'archive, et disparaissait).
+  const weekId = await getNewRecordWeekId();
   const sale = await prisma.sale.create({
     data: {
       agentId,

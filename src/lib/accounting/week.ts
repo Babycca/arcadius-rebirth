@@ -30,6 +30,24 @@ export async function getActiveWeekStart(): Promise<Date> {
 // temps elle traîne sans avoir été archivée. Rien n'en sort tant que
 // l'agence n'archive pas elle-même.
 export async function getArchivedWeekIds(): Promise<string[]> {
-  const resets = await prisma.weeklyReset.findMany({ select: { weekId: true } });
+  const resets = await prisma.weeklyReset.findMany({ select: { weekId: true, createdAt: true } });
+  await rescueLateSales(resets);
   return resets.map((r) => r.weekId);
+}
+
+// Réparation automatique : des ventes enregistrées APRÈS l'archivage ont pu
+// recevoir le nom de l'archive (archivage fait avant lundi) et disparaître
+// de la compta en cours. On les remet dans « en cours ». Seule la dernière
+// archive est concernée ; vérifié au plus une fois par minute.
+let lastRescue = 0;
+async function rescueLateSales(resets: { weekId: string; createdAt: Date }[]) {
+  if (Date.now() - lastRescue < 60_000 || resets.length === 0) return;
+  lastRescue = Date.now();
+  const latest = resets.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
+  await prisma.sale
+    .updateMany({
+      where: { weekId: latest.weekId, createdAt: { gt: latest.createdAt } },
+      data: { weekId: OPEN_WEEK_ID },
+    })
+    .catch(() => {});
 }
