@@ -14,6 +14,7 @@ import CsvExportButton from "@/components/CsvExportButton";
 import { weekDateRangeLabel } from "@/lib/accounting/week-client";
 import { parseMoneyAmount } from "@/lib/accounting/parse-amount";
 import Tooltip from "@/components/Tooltip";
+import { garageDisplayType, garageDisplayHouse } from "@/lib/accounting/garage-types";
 
 type AgentSummary = {
   id: string;
@@ -198,15 +199,15 @@ function AgentSalesRow({ agentId, weekId, canEdit, onChanged }: { agentId: strin
     )}
     {garages.length > 0 && (
       <div className="border-t border-white/[0.06]">
-        <p className="text-[11px] text-[rgb(var(--muted))] px-4 pt-2.5">Garages posés (hors ventes)</p>
+        <p className="text-[11px] text-[rgb(var(--muted))] px-4 pt-2.5">Garages et factures manuelles (hors ventes)</p>
         <table className="w-full text-xs">
           <tbody>
             {garages.map((g) => (
               <tr key={g.id} className="border-b border-white/[0.04] last:border-0">
                 <td className="px-4 py-2">{new Date(g.date).toLocaleDateString("fr-FR")}</td>
-                <td className="px-4 py-2">{g.type}</td>
+                <td className="px-4 py-2">{garageDisplayType(g.type)}</td>
                 <td className="px-4 py-2">{g.name || "—"}</td>
-                <td className="px-4 py-2">#{g.houseNumber}</td>
+                <td className="px-4 py-2">{garageDisplayHouse(g.houseNumber)}</td>
                 <td className="px-4 py-2 text-right font-medium text-[rgb(var(--brand-400))]">
                   ${g.priceAmount.toLocaleString("fr-FR")}
                 </td>

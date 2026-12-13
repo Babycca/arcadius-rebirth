@@ -9,6 +9,7 @@ import { usePermissions } from "@/lib/use-permissions";
 import { useCanEdit } from "@/lib/use-can-edit";
 import { useDialog } from "@/components/DialogProvider";
 import { useToast } from "@/components/ToastProvider";
+import { garageDisplayType } from "@/lib/accounting/garage-types";
 
 type SaleResult = {
   id: string;
@@ -214,7 +215,7 @@ export default function AccountingSearchPage() {
             week: shortWeek(g.weekId),
             price: g.priceAmount,
             href: destinationFor(g.weekId, g.agentId, g.isFormallyArchived),
-            detail: g.type,
+            detail: garageDisplayType(g.type),
           })),
           ...data.legacySales.map((s) => ({
             key: `l-${s.id}`,

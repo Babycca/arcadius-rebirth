@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, Copy, Check, X } from "lucide-react";
+import { Plus, Pencil, Trash2, Copy, Check, X, Receipt } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import PresenceIndicator from "@/components/PresenceIndicator";
 import ReassignSaleButton from "@/components/ReassignSaleButton";
@@ -10,7 +10,8 @@ import Tooltip from "@/components/Tooltip";
 import ClientNameInput from "@/components/ClientNameInput";
 import { usePermissions } from "@/lib/use-permissions";
 import { useDialog } from "@/components/DialogProvider";
-import { GARAGE_TYPES } from "@/lib/accounting/garage-types";
+import { GARAGE_TYPES, garageDisplayType, garageDisplayHouse, isManualInvoice, manualInvoiceLabel } from "@/lib/accounting/garage-types";
+import { useCanEdit } from "@/lib/use-can-edit";
 
 const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: "Super Admin",
@@ -53,6 +54,16 @@ export default function AgentWeekDetailPage({
   const canModifier = has("ventesSupprimer");
   const showActionsColumn = canTransferer || canModifier || canAjouter;
   const { confirm } = useDialog();
+  const { isAdmin } = useCanEdit();
+  // Facture manuelle (admins) : enchères, etc.
+  const [showInvoice, setShowInvoice] = useState(false);
+  const [invLabel, setInvLabel] = useState("");
+  const [invDate, setInvDate] = useState(todayInputValue());
+  const [invPrice, setInvPrice] = useState("");
+  const [invSaving, setInvSaving] = useState(false);
+  const [invError, setInvError] = useState<string | null>(null);
+  const [editGarageLabel, setEditGarageLabel] = useState("");
+  const [editGarageDate, setEditGarageDate] = useState("");
   const [agentName, setAgentName] = useState("");
   const [agentAvatarUrl, setAgentAvatarUrl] = useState<string | null>(null);
   const [agentGrade, setAgentGrade] = useState("");
@@ -203,7 +214,30 @@ export default function AgentWeekDetailPage({
     setEditGarageName(g.name ?? "");
     setEditGarageHouseNumber(g.houseNumber);
     setEditGaragePriceAmount(String(g.priceAmount));
+    setEditGarageLabel(isManualInvoice(g.type) ? manualInvoiceLabel(g.type) : "");
+    setEditGarageDate(new Date(g.date).toISOString().slice(0, 10));
     setEditGarageError(null);
+  }
+
+  async function addInvoice() {
+    setInvSaving(true);
+    setInvError(null);
+    const res = await fetch(`/api/accounting/agents/${agentId}/manual-invoices`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ label: invLabel, date: invDate, priceAmount: Number(invPrice) }),
+    }).catch(() => null);
+    setInvSaving(false);
+    if (!res?.ok) {
+      const body = res ? await res.json().catch(() => null) : null;
+      setInvError(body?.error ?? "Impossible d'ajouter la facture.");
+      return;
+    }
+    setInvLabel("");
+    setInvPrice("");
+    setInvDate(todayInputValue());
+    setShowInvoice(false);
+    load();
   }
 
   function cancelEditGarage() {
@@ -222,6 +256,8 @@ export default function AgentWeekDetailPage({
         name: editGarageName || null,
         houseNumber: editGarageHouseNumber,
         priceAmount: Number(editGaragePriceAmount),
+        label: editGarageLabel,
+        date: editGarageDate || undefined,
       }),
     });
     setEditGarageSaving(false);
@@ -235,7 +271,8 @@ export default function AgentWeekDetailPage({
   }
 
   async function deleteGarage(id: string) {
-    if (!(await confirm("Supprimer ce garage ?", { danger: true }))) return;
+    const g = garages.find((x) => x.id === id);
+    if (!(await confirm(isManualInvoice(g?.type) ? "Supprimer cette facture manuelle ?" : "Supprimer ce garage ?", { danger: true }))) return;
     const res = await fetch(`/api/accounting/garage-sales/${id}`, { method: "DELETE" });
     if (res.ok) load();
   }
@@ -534,11 +571,74 @@ export default function AgentWeekDetailPage({
         </table>
       </div>
 
-      {garages.length > 0 && (
+      {(garages.length > 0 || isAdmin) && (
         <div className="card-hover glass-strong rounded-xl overflow-hidden max-w-4xl mx-auto mt-5 border border-transparent">
-          <p className="text-xs text-[rgb(var(--muted))] px-4 py-3 border-b border-white/[0.08]">
-            Garages posés — ne compte pas comme une vente
-          </p>
+          <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/[0.08]">
+            <p className="text-xs text-[rgb(var(--muted))]">Garages et factures manuelles — ne compte pas comme une vente</p>
+            {isAdmin && !showInvoice && (
+              <button
+                onClick={() => setShowInvoice(true)}
+                className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[rgb(var(--brand-400))] hover:bg-[rgb(var(--brand-500)/0.12)]"
+              >
+                <Receipt size={13} />
+                Facture manuelle
+              </button>
+            )}
+          </div>
+          {isAdmin && showInvoice && (
+            <div className="px-4 py-3 border-b border-white/[0.08] bg-white/[0.02]">
+              {invError && (
+                <div className="rounded-lg bg-[rgb(var(--danger)/0.12)] text-[rgb(var(--danger))] text-xs px-3 py-2 mb-3">{invError}</div>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={invLabel}
+                  onChange={(e) => setInvLabel(e.target.value)}
+                  placeholder="Intitulé (ex. Enchères villa Vinewood)"
+                  className="glass rounded-lg px-2.5 py-1.5 text-sm outline-none flex-1 min-w-[220px]"
+                  maxLength={80}
+                />
+                <input
+                  type="date"
+                  value={invDate}
+                  onChange={(e) => setInvDate(e.target.value)}
+                  className="glass rounded-lg px-2 py-1.5 text-sm outline-none"
+                />
+                <input
+                  type="number"
+                  min="0"
+                  value={invPrice}
+                  onChange={(e) => setInvPrice(e.target.value)}
+                  placeholder="Prix"
+                  className="glass rounded-lg px-2 py-1.5 text-sm w-32 outline-none"
+                />
+                <button
+                  onClick={addInvoice}
+                  disabled={invSaving}
+                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[rgb(var(--brand-500))] to-[rgb(var(--brand-600))] hover:brightness-110 transition-all disabled:opacity-60"
+                >
+                  <Check size={13} />
+                  {invSaving ? "Ajout…" : "Ajouter"}
+                </button>
+                <button
+                  onClick={() => {
+                    setShowInvoice(false);
+                    setInvError(null);
+                  }}
+                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs text-[rgb(var(--muted))] hover:text-[rgb(var(--foreground))]"
+                >
+                  <X size={13} />
+                  Annuler
+                </button>
+              </div>
+              <p className="text-[11px] text-[rgb(var(--muted))] mt-2">
+                Comptée comme un garage : dans le chiffre d&apos;affaires de l&apos;employé, 100 % du bénéfice pour l&apos;entreprise.
+              </p>
+            </div>
+          )}
+          {garages.length === 0 ? (
+            <p className="px-4 py-4 text-center text-xs text-[rgb(var(--muted))]">Aucun garage ni facture manuelle cette semaine.</p>
+          ) : (
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-[rgb(var(--muted))] border-b border-white/[0.08]">
@@ -561,19 +661,39 @@ export default function AgentWeekDetailPage({
                         </div>
                       )}
                       <div className="flex flex-wrap items-center gap-2">
-                        <GradeSelect value={editGarageType} grades={[...GARAGE_TYPES]} onChange={setEditGarageType} />
-                        <input
-                          value={editGarageName}
-                          onChange={(e) => setEditGarageName(e.target.value)}
-                          placeholder="Nom (facultatif)"
-                          className="glass rounded-lg px-2 py-1.5 text-sm outline-none"
-                        />
-                        <input
-                          value={editGarageHouseNumber}
-                          onChange={(e) => setEditGarageHouseNumber(e.target.value)}
-                          placeholder="N° d'habitation"
-                          className="glass rounded-lg px-2 py-1.5 text-sm w-28 outline-none"
-                        />
+                        {isManualInvoice(g.type) ? (
+                          <>
+                            <input
+                              value={editGarageLabel}
+                              onChange={(e) => setEditGarageLabel(e.target.value)}
+                              placeholder="Intitulé"
+                              className="glass rounded-lg px-2 py-1.5 text-sm outline-none flex-1 min-w-[200px]"
+                              maxLength={80}
+                            />
+                            <input
+                              type="date"
+                              value={editGarageDate}
+                              onChange={(e) => setEditGarageDate(e.target.value)}
+                              className="glass rounded-lg px-2 py-1.5 text-sm outline-none"
+                            />
+                          </>
+                        ) : (
+                          <>
+                            <GradeSelect value={editGarageType} grades={[...GARAGE_TYPES]} onChange={setEditGarageType} />
+                            <input
+                              value={editGarageName}
+                              onChange={(e) => setEditGarageName(e.target.value)}
+                              placeholder="Nom (facultatif)"
+                              className="glass rounded-lg px-2 py-1.5 text-sm outline-none"
+                            />
+                            <input
+                              value={editGarageHouseNumber}
+                              onChange={(e) => setEditGarageHouseNumber(e.target.value)}
+                              placeholder="N° d'habitation"
+                              className="glass rounded-lg px-2 py-1.5 text-sm w-28 outline-none"
+                            />
+                          </>
+                        )}
                         <input
                           type="number"
                           min="0"
@@ -610,14 +730,15 @@ export default function AgentWeekDetailPage({
                 ) : (
                   <tr key={g.id} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.03] group">
                     <td className="px-4 py-2">{new Date(g.date).toLocaleDateString("fr-FR")}</td>
-                    <td className="px-4 py-2">{g.type}</td>
+                    <td className="px-4 py-2">{garageDisplayType(g.type)}</td>
                     <td className="px-4 py-2">{g.name || "—"}</td>
-                    <td className="px-4 py-2">#{g.houseNumber}</td>
+                    <td className="px-4 py-2">{garageDisplayHouse(g.houseNumber)}</td>
                     <td className="px-4 py-2 text-right font-medium text-[rgb(var(--brand-400))]">
                       ${g.priceAmount.toLocaleString("fr-FR")}
                     </td>
                     {canModifier && (
                       <td className="px-4 py-2 text-right">
+                        {(!isManualInvoice(g.type) || isAdmin) && (
                         <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                           <Tooltip label="Modifier">
                             <button
@@ -636,6 +757,7 @@ export default function AgentWeekDetailPage({
                             </button>
                           </Tooltip>
                         </div>
+                        )}
                       </td>
                     )}
                   </tr>
@@ -643,6 +765,7 @@ export default function AgentWeekDetailPage({
               )}
             </tbody>
           </table>
+          )}
         </div>
       )}
     </PageShell>
