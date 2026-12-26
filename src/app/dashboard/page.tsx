@@ -94,7 +94,23 @@ export default async function DashboardPage() {
     }
   }
 
-  const recentSalesRaw = await prisma.sale.findMany({ where: weekWhere, orderBy: { createdAt: "desc" }, take: 15 });
+  // « Dernières ventes » : classées par numéro d'habitation (le plus grand en
+  // premier), pas par date d'ajout. Une vente ajoutée après coup avec un numéro
+  // plus petit que ceux déjà affichés n'apparaît donc pas dans la liste.
+  const numeroHabitation = (h: string) => {
+    const n = parseInt(String(h).replace(/\D/g, ""), 10);
+    return Number.isFinite(n) ? n : -1;
+  };
+  const recentSalesRaw = (
+    await prisma.sale.findMany({
+      where: weekWhere,
+      select: { id: true, agentId: true, houseNumber: true, priceAmount: true, createdAt: true },
+    })
+  ).sort(
+    (a, b) =>
+      numeroHabitation(b.houseNumber) - numeroHabitation(a.houseNumber) ||
+      b.createdAt.getTime() - a.createdAt.getTime(),
+  );
   const visibleAgents = await prisma.agent.findMany({
     where: { id: { in: [...new Set(recentSalesRaw.map((s) => s.agentId))] }, ...HIDDEN_FROM_AGENT_LISTS_WHERE },
   });
