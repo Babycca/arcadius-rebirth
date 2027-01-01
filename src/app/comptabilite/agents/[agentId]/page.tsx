@@ -62,6 +62,15 @@ export default function AgentWeekDetailPage({
   const [invPrice, setInvPrice] = useState("");
   const [invSaving, setInvSaving] = useState(false);
   const [invError, setInvError] = useState<string | null>(null);
+  // Garage saisi pour cet agent (permission "ventesAjouter").
+  const [showGarage, setShowGarage] = useState(false);
+  const [garType, setGarType] = useState(GARAGE_TYPES[0]);
+  const [garName, setGarName] = useState("");
+  const [garHouseNumber, setGarHouseNumber] = useState("");
+  const [garDate, setGarDate] = useState(todayInputValue());
+  const [garPrice, setGarPrice] = useState("");
+  const [garSaving, setGarSaving] = useState(false);
+  const [garError, setGarError] = useState<string | null>(null);
   const [editGarageLabel, setEditGarageLabel] = useState("");
   const [editGarageDate, setEditGarageDate] = useState("");
   const [agentName, setAgentName] = useState("");
@@ -237,6 +246,33 @@ export default function AgentWeekDetailPage({
     setInvPrice("");
     setInvDate(todayInputValue());
     setShowInvoice(false);
+    load();
+  }
+
+  async function addGarage(e: React.FormEvent) {
+    e.preventDefault();
+    if (!garHouseNumber.trim() || !garPrice) {
+      setGarError("Numéro d'habitation et prix sont requis.");
+      return;
+    }
+    setGarSaving(true);
+    setGarError(null);
+    const res = await fetch(`/api/accounting/agents/${agentId}/garage-sales`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: garType, name: garName, houseNumber: garHouseNumber, date: garDate, priceAmount: Number(garPrice) }),
+    }).catch(() => null);
+    setGarSaving(false);
+    if (!res?.ok) {
+      const body = res ? await res.json().catch(() => null) : null;
+      setGarError(body?.error ?? "Impossible d'ajouter le garage.");
+      return;
+    }
+    setGarName("");
+    setGarHouseNumber("");
+    setGarPrice("");
+    setGarDate(todayInputValue());
+    setShowGarage(false);
     load();
   }
 
@@ -571,10 +607,20 @@ export default function AgentWeekDetailPage({
         </table>
       </div>
 
-      {(garages.length > 0 || isAdmin) && (
+      {(garages.length > 0 || isAdmin || canAjouter) && (
         <div className="card-hover glass-strong rounded-xl overflow-hidden max-w-4xl mx-auto mt-5 border border-transparent">
           <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/[0.08]">
             <p className="text-xs text-[rgb(var(--muted))]">Garages et factures manuelles — ne compte pas comme une vente</p>
+            <div className="flex items-center gap-1">
+            {canAjouter && !showGarage && (
+              <button
+                onClick={() => setShowGarage(true)}
+                className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[rgb(var(--brand-400))] hover:bg-[rgb(var(--brand-500)/0.12)]"
+              >
+                <Plus size={13} />
+                Ajouter un garage
+              </button>
+            )}
             {isAdmin && !showInvoice && (
               <button
                 onClick={() => setShowInvoice(true)}
@@ -584,7 +630,63 @@ export default function AgentWeekDetailPage({
                 Facture manuelle
               </button>
             )}
+            </div>
           </div>
+          {canAjouter && showGarage && (
+            <form onSubmit={addGarage} noValidate className="px-4 py-3 border-b border-white/[0.08] bg-white/[0.02]">
+              {garError && (
+                <div className="rounded-lg bg-[rgb(var(--danger)/0.12)] text-[rgb(var(--danger))] text-xs px-3 py-2 mb-3">{garError}</div>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <GradeSelect value={garType} grades={[...GARAGE_TYPES]} onChange={setGarType} />
+                <input
+                  value={garName}
+                  onChange={(e) => setGarName(e.target.value)}
+                  placeholder="Nom (facultatif)"
+                  className="glass rounded-lg px-2.5 py-1.5 text-sm outline-none"
+                />
+                <input
+                  value={garHouseNumber}
+                  onChange={(e) => setGarHouseNumber(e.target.value)}
+                  placeholder="N° d'habitation"
+                  className="glass rounded-lg px-2 py-1.5 text-sm w-32 outline-none"
+                />
+                <input
+                  type="date"
+                  value={garDate}
+                  onChange={(e) => setGarDate(e.target.value)}
+                  className="glass rounded-lg px-2 py-1.5 text-sm outline-none"
+                />
+                <input
+                  type="number"
+                  min="0"
+                  value={garPrice}
+                  onChange={(e) => setGarPrice(e.target.value)}
+                  placeholder="Prix ($)"
+                  className="glass rounded-lg px-2 py-1.5 text-sm w-32 outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={garSaving}
+                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[rgb(var(--brand-500))] to-[rgb(var(--brand-600))] hover:brightness-110 transition-all disabled:opacity-60"
+                >
+                  <Check size={13} />
+                  {garSaving ? "Ajout…" : "Ajouter"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowGarage(false);
+                    setGarError(null);
+                  }}
+                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs text-[rgb(var(--muted))] hover:text-[rgb(var(--foreground))]"
+                >
+                  <X size={13} />
+                  Annuler
+                </button>
+              </div>
+            </form>
+          )}
           {isAdmin && showInvoice && (
             <div className="px-4 py-3 border-b border-white/[0.08] bg-white/[0.02]">
               {invError && (
