@@ -20,7 +20,8 @@ export const PERMISSION_DEFS = [
   { key: "archiveSupprimer", label: "Supprimer une semaine archivée", group: "Comptabilité" },
   { key: "depenses", label: "Gérer les dépenses d'entreprise (ajouter/modifier/supprimer)", group: "Comptabilité" },
   { key: "ventesSupprimer", label: "Modifier/supprimer la vente (ou le garage) d'un autre agent", group: "Comptabilité" },
-  { key: "ventesAjouter", label: "Ajouter une vente sur la fiche d'un autre agent", group: "Comptabilité" },
+  { key: "ventesAjouter", label: "Ajouter une vente ou un garage sur la fiche d'un autre agent", group: "Comptabilité" },
+  { key: "comptaGradesInferieurs", label: "Consulter le détail de la compta des grades en dessous du sien", group: "Comptabilité" },
   { key: "ventesTransferer", label: "Transférer une vente vers un autre agent", group: "Comptabilité" },
   { key: "primes", label: "Activer/désactiver les primes des agents", group: "Comptabilité" },
 

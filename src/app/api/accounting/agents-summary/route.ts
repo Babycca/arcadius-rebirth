@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getActiveWeekId, getActiveWeekStart, getArchivedWeekIds } from "@/lib/accounting/week";
 import { computeAgentPayroll } from "@/lib/accounting/payroll";
 import { canAccessPage } from "@/lib/page-access";
+import { getComptaViewCheck } from "@/lib/accounting/compta-access";
 import { HIDDEN_FROM_AGENT_LISTS_WHERE } from "@/lib/agent-filters";
 import { hasServerPermission } from "@/lib/permissions-server";
 
@@ -86,6 +87,8 @@ export async function GET(req: NextRequest) {
   const garageProfitRate = archiveRecord && archiveRecord.createdAt < GARAGE_FULL_SINCE ? 0.1 : 1;
   const bonusByAgentId = Object.fromEntries(bonuses.map((b) => [b.agentId, { enabled: b.enabled, amount: b.amount }]));
 
+  const canView = await getComptaViewCheck(user?.id, user?.role);
+
   const summaryAll = await Promise.all(
     agents.map(async (agent) => {
       const [sales, garageSales] = await Promise.all([
@@ -102,6 +105,8 @@ export async function GET(req: NextRequest) {
         name: `${agent.firstName} ${agent.lastName}`,
         avatarUrl: agent.avatarUrl,
         grade,
+        // Grade actuel (pas celui figé d'une archive) : la fiche est en direct.
+        canViewDetail: canView({ id: agent.id, grade: agent.grade }),
         phone: agent.phone,
         active: agent.active,
         isAbsentToday: absentAgentIds.has(agent.id),

@@ -88,6 +88,16 @@ function ManualWeekCard({
   );
 }
 
+// Nom cliquable seulement si on a le droit d'ouvrir la fiche.
+function AgentName({ id, canOpen, children }: { id: string; canOpen: boolean; children: React.ReactNode }) {
+  if (!canOpen) return <span className="flex items-center gap-2.5">{children}</span>;
+  return (
+    <Link href={`/comptabilite/agents/${id}`} className="flex items-center gap-2.5 hover:text-[rgb(var(--brand-400))]">
+      {children}
+    </Link>
+  );
+}
+
 type AgentSummary = {
   id: string;
   name: string;
@@ -103,6 +113,7 @@ type AgentSummary = {
   bonusEnabled: boolean;
   salary: number;
   salesCount: number;
+  canViewDetail: boolean;
   invoiceCount: number;
   isAbsentToday: boolean;
 };
@@ -461,7 +472,7 @@ export default function ComptabilitePage() {
             {agents.map((a) => (
               <tr key={a.id} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.03]">
                 <td className="px-4 py-3">
-                  <Link href={`/comptabilite/agents/${a.id}`} className="flex items-center gap-2.5 hover:text-[rgb(var(--brand-400))]">
+                  <AgentName id={a.id} canOpen={a.canViewDetail}>
                     <span className="w-7 h-7 rounded-full bg-[rgb(var(--brand-500)/0.18)] text-[rgb(var(--brand-400))] flex items-center justify-center text-xs font-medium overflow-hidden shrink-0">
                       {a.avatarUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -480,7 +491,7 @@ export default function ComptabilitePage() {
                         <span className="text-[10px] italic text-[rgb(var(--danger)/0.85)]">Absence</span>
                       </span>
                     )}
-                  </Link>
+                  </AgentName>
                 </td>
                 <td className="px-4 py-3 text-[rgb(var(--muted))]">{a.phone || "—"}</td>
                 <td className="px-4 py-3 text-[rgb(var(--muted))]">{a.grade}</td>

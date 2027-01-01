@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getArchivedWeekIds, getNewRecordWeekId } from "@/lib/accounting/week";
 import { sortByHouseNumberDesc } from "@/lib/accounting/sort-sales";
 import { canAccessPage } from "@/lib/page-access";
+import { canViewAgentCompta } from "@/lib/accounting/compta-access";
 import { hasServerPermission } from "@/lib/permissions-server";
 import { GARAGE_TYPES } from "@/lib/accounting/garage-types";
 import { logActivity } from "@/lib/audit-log";
@@ -24,6 +25,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ agen
   }
 
   const { agentId } = await params;
+  // Les archives restent régies par la permission "archiveComptabilite".
+  if (!requestedWeekId && !(await canViewAgentCompta(user?.id, user?.role, agentId))) {
+    return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  }
   const where = requestedWeekId
     ? { agentId, weekId: requestedWeekId }
     : { agentId, weekId: { notIn: await getArchivedWeekIds() } };

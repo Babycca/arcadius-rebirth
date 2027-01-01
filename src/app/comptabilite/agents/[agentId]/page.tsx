@@ -80,6 +80,7 @@ export default function AgentWeekDetailPage({
   const [sales, setSales] = useState<Sale[]>([]);
   const [garages, setGarages] = useState<GarageSale[]>([]);
   const [loading, setLoading] = useState(true);
+  const [denied, setDenied] = useState(false);
   const [isAbsentToday, setIsAbsentToday] = useState(false);
 
   const [adding, setAdding] = useState(false);
@@ -119,6 +120,7 @@ export default function AgentWeekDetailPage({
         setSales(data.sales);
         setIsAbsentToday(!!data.isAbsentToday);
       }
+      setDenied(res.status === 403);
       setLoading(false);
     });
     fetch(`/api/accounting/agents/${agentId}/garage-sales`)
@@ -311,6 +313,14 @@ export default function AgentWeekDetailPage({
     if (!(await confirm(isManualInvoice(g?.type) ? "Supprimer cette facture manuelle ?" : "Supprimer ce garage ?", { danger: true }))) return;
     const res = await fetch(`/api/accounting/garage-sales/${id}`, { method: "DELETE" });
     if (res.ok) load();
+  }
+
+  if (denied) {
+    return (
+      <PageShell>
+        <p className="text-sm text-[rgb(var(--muted))] text-center mt-10">Tu n&apos;as pas accès au détail de cette comptabilité.</p>
+      </PageShell>
+    );
   }
 
   return (
