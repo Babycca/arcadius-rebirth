@@ -13,6 +13,7 @@ import { garageDisplayType } from "@/lib/accounting/garage-types";
 
 type SaleResult = {
   id: string;
+  createdAt: string;
   agentId: string;
   agentName: string;
   date: string;
@@ -26,6 +27,7 @@ type SaleResult = {
 
 type GarageResult = {
   id: string;
+  createdAt: string;
   agentId: string;
   agentName: string;
   date: string;
@@ -64,6 +66,7 @@ type Row = {
   price: number;
   href: string;
   detail?: string;
+  createdAt?: string;
 };
 
 const KIND_LABEL: Record<Kind, string> = { sale: "Ventes", garage: "Garages", legacy: "Archives importées" };
@@ -91,6 +94,24 @@ const clientKey = (name: string, phone: string) => `${name.trim().toLowerCase()}
 
 const money = (n: number) => `$${n.toLocaleString("fr-FR")}`;
 const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleDateString("fr-FR") : "—");
+
+// Même vente (ou même garage) notée par plusieurs agents : on ne garde que la
+// première saisie. Affichage seulement, rien n'est supprimé.
+function withoutDuplicates(rows: Row[]) {
+  const first = new Map<string, Row>();
+  const idOf = (r: Row) =>
+    r.kind === "legacy"
+      ? r.key
+      : [r.kind, r.week, r.house.trim(), r.client.trim().toLowerCase(), r.price, r.detail ?? "", r.date?.slice(0, 10)].join("|");
+  for (const r of rows) {
+    const id = idOf(r);
+    const kept = first.get(id);
+    // Deux lignes du MÊME agent = deux saisies distinctes, on les garde.
+    if (kept && kept.agent === r.agent) first.set(r.key, r);
+    else if (!kept || (r.createdAt ?? "") < (kept.createdAt ?? "")) first.set(id, r);
+  }
+  return [...first.values()];
+}
 
 /** Surligne la partie recherchée dans un texte. */
 function Hl({ text, q }: { text: string; q: string }) {
@@ -196,6 +217,7 @@ export default function AccountingSearchPage() {
             key: `s-${s.id}`,
             kind: "sale" as const,
             date: s.date,
+            createdAt: s.createdAt,
             house: s.houseNumber,
             client: s.clientName,
             phone: s.clientPhone ?? "",
@@ -208,6 +230,7 @@ export default function AccountingSearchPage() {
             key: `g-${g.id}`,
             kind: "garage" as const,
             date: g.date,
+            createdAt: g.createdAt,
             house: g.houseNumber,
             client: g.name || "—",
             phone: "",
@@ -240,7 +263,7 @@ export default function AccountingSearchPage() {
     if (!rows) return [];
     const now = Date.now();
     const yearStart = new Date(new Date().getFullYear(), 0, 1).getTime();
-    return rows.filter((r) => {
+    const matching = rows.filter((r) => {
       if (agent && r.agent !== agent) return false;
       if (period !== "all") {
         if (!r.date) return false;
@@ -249,7 +272,9 @@ export default function AccountingSearchPage() {
       }
       return true;
     });
-  }, [rows, agent, period]);
+    // En recherche par agent (ou filtre agent), on montre tout ce qu'il a noté.
+    return by === "agent" || agent ? matching : withoutDuplicates(matching);
+  }, [rows, agent, period, by]);
 
   const typed = useMemo(() => base.filter((r) => kinds.has(r.kind)), [base, kinds]);
 
